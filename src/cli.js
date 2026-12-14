@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { writeFile } from 'node:fs/promises';
+import { access, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { RULES, applyBaseline, formatGithub, formatSarif, formatText, loadConfig, scan, writeBaseline } from './index.js';
 
@@ -14,7 +14,7 @@ if (command === '--help' || command === 'help') {
 Usage:
   uipact check [path] [--config file] [--format text|json|sarif|github] [--baseline file] [--output file]
   uipact baseline [path] [--config file] [--output .uipact-baseline.json]
-  uipact init
+  uipact init [path]
   uipact rules
 `);
   process.exit(0);
@@ -24,8 +24,12 @@ if (command === 'rules') {
   process.exit(0);
 }
 if (command === 'init') {
-  await writeFile('uipact.config.json', `${JSON.stringify({ $schema: './node_modules/uipact/config-schema.json', preset: 'finance', include: ['src/**/*.{tsx,jsx,css}'], tokenFiles: ['src/**/tokens.css'], componentRegistry: { Button: '@your-org/ui' } }, null, 2)}\n`);
-  console.log('Created uipact.config.json');
+  const target = path.resolve(args[1] || '.');
+  const file = path.join(target, 'uipact.config.json');
+  try { await access(file); console.error(`Refusing to overwrite ${file}`); process.exit(2); } catch {}
+  await mkdir(target, { recursive: true });
+  await writeFile(file, `${JSON.stringify({ $schema: 'https://raw.githubusercontent.com/uipact/uipact/main/config-schema.json', preset: 'recommended', include: ['src/**/*.{tsx,jsx,vue,css}'], tokenFiles: ['src/**/tokens.css'], componentRegistry: {} }, null, 2)}\n`);
+  console.log(`Created ${file}`);
   process.exit(0);
 }
 if (!['check', 'baseline'].includes(command)) { console.error(`Unknown command: ${command}`); process.exit(2); }

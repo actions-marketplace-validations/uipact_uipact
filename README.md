@@ -38,8 +38,10 @@ Coding agents ship screens fast — and drift from your design system just as fa
 Zero dependencies, deterministic, source-level: the pull request fails before review, with rule, file, line, and fix guidance — not after merge, when a user screenshots it.
 
 ```bash
-npx uipact check . --config uipact.config.json
+npx --yes github:uipact/uipact check .
 ```
+
+> npm package not published yet — the command above installs directly from GitHub. Or use the Action:
 
 ```yaml
 - uses: uipact/uipact@v0.1.0
@@ -50,7 +52,7 @@ npx uipact check . --config uipact.config.json
 
 ## Before → after
 
-![Before and after: the same product screen, drifted by an agent versus held to the design contract](assets/before-after-v2.svg)
+![Before and after: the same product screen, drifted by an agent versus held to the design contract](assets/before-after-v3.svg)
 
 Same screen, same data — an ordinary SaaS workspace dashboard. Without a gate, agent edits flatten hierarchy, leak engineering labels (`sample data · mock · not live`), hard-code raw colours, clone cards, stack a thick focus frame, and show metrics with no period or update time. With UIPact in CI, that pull request fails before review — the merged screen keeps plain copy, token colours, registered components, and provenance on every number.
 
@@ -107,18 +109,18 @@ GitHub Action (available now):
 
 Agent skill: copy [`skills/uipact/SKILL.md`](skills/uipact/SKILL.md) to `.claude/skills/uipact/SKILL.md` (Claude Code) or `$CODEX_HOME/skills/uipact/SKILL.md` (Codex). Examples: [Next.js](examples/nextjs) · [React](examples/react) · [Vue](examples/vue). Full guide: [Adoption](docs/adoption.md). The skill tells the agent to run the gate before and after UI work and never weaken rules to pass.
 
-CLI from source until the npm release is published:
+CLI from GitHub until the npm release is published:
 
 ```bash
 git clone https://github.com/uipact/uipact && cd uipact
-node src/cli.js check /path/to/your/app --config /path/to/uipact.config.json
+npx --yes github:uipact/uipact check . --config /path/to/uipact.config.json
 ```
 
 ## Quick start
 
 ```bash
-npx uipact init
-npx uipact check .
+npx --yes github:uipact/uipact init .
+npx --yes github:uipact/uipact check .
 ```
 
 `uipact.config.json`:
@@ -139,8 +141,8 @@ Presets: `recommended`, `strict`, and `finance` (stricter provenance for money/r
 Do not fix ten thousand findings before the gate can help. Snapshot today, fail only on new drift, and shrink the baseline over time:
 
 ```bash
-npx uipact baseline . --output .uipact-baseline.json
-npx uipact check . --baseline .uipact-baseline.json
+npx --yes github:uipact/uipact baseline . --output .uipact-baseline.json
+npx --yes github:uipact/uipact check . --baseline .uipact-baseline.json
 ```
 
 ## Suppressions require a reason
@@ -155,10 +157,10 @@ A suppression without a reason is itself a finding.
 ## Output formats
 
 ```bash
-npx uipact check . --format text    # humans
-npx uipact check . --format json    # tooling
-npx uipact check . --format sarif   # GitHub code scanning
-npx uipact check . --format github  # Actions annotations
+npx --yes github:uipact/uipact check . --format text    # humans
+npx --yes github:uipact/uipact check . --format json    # tooling
+npx --yes github:uipact/uipact check . --format sarif   # GitHub code scanning
+npx --yes github:uipact/uipact check . --format github  # Actions annotations
 ```
 
 ## Pair it: taste, components, rendered checks
