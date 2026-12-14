@@ -16,6 +16,12 @@
 
 - [Why UIPact](#why-uipact) · [Before → after](#before--after) · [How it works](#how-it-works) · [Rules](#rules) · [Quick start](#quick-start) · [Comparison](#why-not-just-eslint-stylelint-axe-or-chromatic) · [Documentation](#documentation)
 
+## Philosophy
+
+**Taste chooses. Contract protects.**
+
+Design decisions should be explicit — hierarchy, colour, focus, and provenance mean something, or they mean nothing. Once a team has chosen, drift from that choice is a defect, not a variation. UIPact does not generate taste and does not accept template slop as a substitute for it: taste skills choose the look, component skills teach the library, and UIPact enforces the contract in CI. Evidence over vibes — every finding names the rule, the file, and the line.
+
 ## Why UIPact
 
 Coding agents are fast at producing screens and equally fast at drifting away from your design system: engineering labels leak into user copy, raw colours bypass tokens, registered components get cloned locally, focus rings grow, hierarchy flattens, and financial numbers appear without source or time. UIPact is a zero-dependency CI gate that catches those regressions in source, before review.

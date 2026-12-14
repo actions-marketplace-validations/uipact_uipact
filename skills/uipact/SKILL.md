@@ -110,3 +110,7 @@ Report the gate result as evidence, not as a claim:
 If UIPact cannot run (no Node 20+, package unavailable, config missing), say
 exactly that and mark the gate NOT VERIFIED. Do not substitute a grep, a
 screenshot, or your own reading and call it the gate.
+
+## Philosophy
+
+Taste chooses, contract protects. Design decisions are explicit; drift is a defect. Hierarchy, colour, and focus carry semantics — never flatten, stack, or strip them for convenience. No template slop: if a choice was not made deliberately, make it deliberately or flag it. Evidence over vibes: report rule, file, and line for every claim.
