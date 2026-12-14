@@ -41,10 +41,12 @@ articles, GitHub API via trackers) and measure attention, not quality.
 
 ## Honest gaps
 
-- Rule count is small (8) next to Impeccable's detector (63) and Vercel's
-  100+ guidelines. UIPact trades breadth for project-contract depth.
+- Rule count is small (16) next to Impeccable's detector (63) and Vercel's
+  100+ guidelines. UIPact trades breadth for project-contract depth. Rules cover copy, tokens, registry clones, focus/hierarchy, identity, and provenance contracts.
 - Source-level only: no rendered-page checks (contrast in state, layout,
-  keyboard flow). Pair with axe-core and visual regression.
+  keyboard flow). Pair with axe-core, Playwright/Chromatic/Percy visual
+  regression, and keyboard walkthroughs — the skill requires stating this
+  limit in evidence reports.
 - No design generation, palettes, or component knowledge. Pair with a taste
   skill and the shadcn skill.
 - New project: no public traction yet. Claims above are about mechanism, not

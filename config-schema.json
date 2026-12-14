@@ -1,1 +1,78 @@
-{"$id":"https://example.invalid/uipact/config-schema.json","$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,"properties":{"$schema":{"type":"string"},"bannedClasses":{"items":{"type":"string"},"type":"array"},"baseline":{"type":"string"},"componentRegistry":{"additionalProperties":{"type":"string"},"type":"object"},"engineeringLabels":{"items":{"type":"string"},"type":"array"},"exclude":{"items":{"type":"string"},"type":"array"},"include":{"items":{"type":"string"},"type":"array"},"maxWarnings":{"minimum":0,"type":"integer"},"preset":{"enum":["recommended","strict","finance"]},"rules":{"additionalProperties":{"enum":["off","warn","error"]},"type":"object"},"tokenFiles":{"items":{"type":"string"},"type":"array"}},"title":"UIPact configuration","type":"object"}
+{
+  "$id": "https://github.com/uipact/uipact/blob/main/config-schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "bannedClasses": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "baseline": {
+      "type": "string"
+    },
+    "componentRegistry": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "engineeringLabels": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "exclude": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "include": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "maxWarnings": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "preset": {
+      "enum": [
+        "recommended",
+        "strict",
+        "finance"
+      ]
+    },
+    "rules": {
+      "additionalProperties": {
+        "enum": [
+          "off",
+          "warn",
+          "error"
+        ]
+      },
+      "type": "object"
+    },
+    "tokenFiles": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "pageSurfaces": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "title": "UIPact configuration",
+  "type": "object"
+}

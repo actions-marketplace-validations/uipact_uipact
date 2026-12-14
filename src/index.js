@@ -11,6 +11,14 @@ export const RULES = {
   UP006: { title: 'Financial number without provenance', severity: 'error', help: 'Attach source and as-of time, or render an honest unavailable state.' },
   UP007: { title: 'Undefined design token', severity: 'error', help: 'Define the token in a configured token file or correct the name.' },
   UP008: { title: 'Arbitrary design value', severity: 'warn', help: 'Use a named scale step instead of an arbitrary value.' },
+  UP009: { title: 'Icon or brand mark stripped of colour', severity: 'error', help: 'Restore the semantic/scene colour or original brand artwork; do not greyscale identity marks.' },
+  UP010: { title: 'Flattened text hierarchy', severity: 'warn', help: 'Use at least two semantic text levels (primary + secondary/muted) with size/weight differences.' },
+  UP011: { title: 'Hardcoded catalogue or fixture in product surface', severity: 'error', help: 'Load the catalogue from the registry/data layer; fixtures belong in tests and stories.' },
+  UP012: { title: 'Duplicate chip or list identity', severity: 'error', help: 'Deduplicate by stable instrument identity before rendering chips/list items.' },
+  UP013: { title: 'Full page surface rendered as modal', severity: 'error', help: 'Route full surfaces (settings, portfolio, detail) to a page; modals are for short confirmations.' },
+  UP014: { title: 'Asset identity incomplete', severity: 'warn', help: 'Show name, class/variant, and connection or venue state with the symbol/logo; price needs provenance (UP006).' },
+  UP015: { title: 'Decorative or fabricated chart series', severity: 'error', help: 'Render charts only from a real sourced series; hide the chart when no series exists.' },
+  UP016: { title: 'Stacked focus indicators', severity: 'error', help: 'Keep exactly one focus indicator (border, ring, or outline), not stacked layers that read as a thick frame.' },
 };
 
 export const DEFAULT_CONFIG = {
@@ -23,12 +31,13 @@ export const DEFAULT_CONFIG = {
   bannedClasses: ['outline-none', 'ring-4', 'ring-8', 'focus:ring-4', 'focus-visible:ring-4'],
   rules: {},
   maxWarnings: 0,
+  pageSurfaces: ['Settings', 'Portfolio', 'Holdings', 'AssetDetail', 'UserCentre', 'UserCenter'],
 };
 
 const PRESETS = {
   recommended: {},
-  strict: { UP008: 'error' },
-  finance: { UP006: 'error', UP008: 'error' },
+  strict: { UP008: 'error', UP010: 'error', UP014: 'error' },
+  finance: { UP006: 'error', UP008: 'error', UP010: 'error', UP014: 'error' },
 };
 
 function globToRegExp(glob) {
@@ -67,7 +76,7 @@ function fingerprint(f) {
 function suppressions(lines) {
   const map = new Map();
   lines.forEach((line, i) => {
-    const m = line.match(/uipact-disable-next-line\s+(DG\d{3})(?:\s+--\s+(.+))?/);
+    const m = line.match(/uipact-disable-next-line\s+(UP\d{3})(?:\s+--\s+(.+))?/);
     if (m) map.set(i + 2, { ruleId: m[1], reason: m[2]?.trim() || '' });
   });
   return map;
@@ -138,7 +147,31 @@ export async function scan(root, config = DEFAULT_CONFIG) {
         if (tokenNames.size && !tokenNames.has(m[1])) emit('UP007', m.index + 1, `Token ${m[1]} is not defined in configured token files.`);
       }
       for (const m of line.matchAll(/\b[a-z-]+-\[[^\]]+\]/g)) emit('UP008', m.index + 1, `Arbitrary value “${m[0]}” bypasses the named scale.`);
+      // UP009 icon/brand colour stripped
+      if (/\b(?:grayscale|saturate-0)\b|filter:\s*grayscale|fill:\s*currentColor[^\n]*(?:logo|brand|icon)/i.test(line) && /(icon|logo|brand|mark|img|svg)/i.test(line)) emit('UP009', 1, 'Icon/brand mark is greyscaled or recoloured, losing semantic/brand colour.');
+      // UP011 hardcoded catalogue / fixture in product surface
+      if (/\bsample\s*:\s*true\b|\b(?:mockAssets|sampleAssets|fixtureAssets|hardcodedAssets)\b/.test(line) || /const\s+(?:ASSETS|INSTRUMENTS|CATALOGUE|CATALOG)\s*=\s*\[/.test(line)) emit('UP011', 1, 'Hardcoded asset catalogue/fixture in product code; use the registry/data layer.');
+      if (/from\s+['"][^'"]*(?:fixtures?|mocks?|sample-data)[^'"]*['"]/.test(line) && !/(test|spec|stories|__)/i.test(rel)) emit('UP011', 1, 'Product surface imports fixture/mock data.');
+      // UP013 full page surface as modal
+      for (const surface of config.pageSurfaces || []) {
+        if (new RegExp(`<(?:Dialog|Modal|AlertDialog)[^>]*>[^\\n]*${surface}|${surface}[^\\n]*<(?:Dialog|Modal)`, 'i').test(line) || new RegExp(`(?:open|show)${surface}(?:Dialog|Modal|Popup)`, 'i').test(line)) emit('UP013', 1, `${surface} is a full page surface, not a modal/dialog.`);
+      }
+      // UP015 decorative/fabricated chart
+      if (/(sparkline|chart|polyline)/i.test(line) && /(Math\.random|points\s*=\s*["'][0-9,\s]+["']|data\s*=\s*\[\s*\d)/i.test(line)) emit('UP015', 1, 'Chart uses fabricated/decorative series instead of sourced data.');
+      // UP016 stacked focus indicators on one element/line
+      const focusLayers = [/focus-visible:border/, /focus-visible:ring/, /focus-visible:outline/, /:focus-visible\s*{[^}]*outline/].filter(r => r.test(line)).length;
+      if (focusLayers >= 2) emit('UP016', 1, 'Stacked focus indicators (border + ring/outline) read as a thick frame; keep one.');
     });
+    const emitFile = (ruleId, lineNo, msg) => { const s2 = suppressed.get(lineNo); if (!(s2?.ruleId === ruleId && s2.reason)) add(ruleId, rel, lineNo, 1, lines[lineNo - 1] || '', msg); };
+    // UP010 flattened hierarchy: many primary-white texts, no secondary level
+    const whiteCount = (text.match(/text-white\b/g) || []).length;
+    if (whiteCount >= 3 && !/(text-muted|text-secondary|--color-text-secondary|text-neutral|text-zinc|text-slate|text-gray)/.test(text)) emitFile('UP010', lines.findIndex(l => l.includes('text-white')) + 1, 'Hierarchy flattened: repeated primary-white text with no secondary/muted level.');
+    // UP012 duplicate chip identity literals
+    const chipIds = [...text.matchAll(/<(?:Chip|AssetChip|TokenChip)[^>]*(?:symbol|id|value)=["']([^"']+)["']/g)].map(m => m[1]);
+    const dup = chipIds.find((v, i) => chipIds.indexOf(v) !== i);
+    if (dup) emitFile('UP012', lines.findIndex(l => l.includes(dup)) + 1, `Duplicate chip identity “${dup}” rendered more than once.`);
+    // UP014 asset identity incomplete: symbol/logo + price, no class/connection/venue/name context
+    if (/(AssetChip|AssetRow|symbol|ticker)/i.test(text) && /(price|quote)/i.test(text) && !/(connection|connected|venue|assetClass|instrumentType|fullName|displayName)/i.test(text)) emitFile('UP014', 1, 'Asset shown with price but no class/variant or connection/venue state.');
   }
   return findings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.ruleId.localeCompare(b.ruleId));
 }
@@ -161,7 +194,7 @@ export function formatText(findings, baselined = []) {
 
 export function formatSarif(findings) {
   const used = [...new Set(findings.map(f => f.ruleId))];
-  return JSON.stringify({ $schema: 'https://json.schemastore.org/sarif-2.1.0.json', version: '2.1.0', runs: [{ tool: { driver: { name: 'UIPact', informationUri: 'https://example.invalid/uipact', rules: used.map(id => ({ id, name: id, shortDescription: { text: RULES[id].title }, fullDescription: { text: RULES[id].help }, defaultConfiguration: { level: RULES[id].severity === 'error' ? 'error' : 'warning' } })) } }, results: findings.map(f => ({ ruleId: f.ruleId, level: f.severity === 'error' ? 'error' : 'warning', message: { text: f.message }, partialFingerprints: { uipact: f.fingerprint }, locations: [{ physicalLocation: { artifactLocation: { uri: f.file }, region: { startLine: f.line, startColumn: f.column, snippet: { text: f.snippet } } } }] })) }] }, null, 2);
+  return JSON.stringify({ $schema: 'https://json.schemastore.org/sarif-2.1.0.json', version: '2.1.0', runs: [{ tool: { driver: { name: 'UIPact', informationUri: 'https://github.com/uipact/uipact', rules: used.map(id => ({ id, name: id, shortDescription: { text: RULES[id].title }, fullDescription: { text: RULES[id].help }, defaultConfiguration: { level: RULES[id].severity === 'error' ? 'error' : 'warning' } })) } }, results: findings.map(f => ({ ruleId: f.ruleId, level: f.severity === 'error' ? 'error' : 'warning', message: { text: f.message }, partialFingerprints: { uipact: f.fingerprint }, locations: [{ physicalLocation: { artifactLocation: { uri: f.file }, region: { startLine: f.line, startColumn: f.column, snippet: { text: f.snippet } } } }] })) }] }, null, 2);
 }
 
 export function formatGithub(findings) {

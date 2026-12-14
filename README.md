@@ -37,7 +37,7 @@ npx uipact check . --config uipact.config.json
 
 ## How it works
 
-![UIPact architecture: source and contract flow through eight rules to a CI gate](assets/architecture.svg)
+![UIPact architecture: source and contract flow through sixteen rules to a CI gate](assets/architecture.svg)
 
 ## Why not just ESLint, Stylelint, axe, or Chromatic?
 
@@ -64,6 +64,14 @@ UIPact complements those tools with registry-aware, copy-aware, provenance-aware
 | `UP006` | Financial numbers without source/as-of provenance |
 | `UP007` | Undefined `var(--token)` references |
 | `UP008` | Arbitrary Tailwind values that bypass named scales |
+| `UP009` | Icon/brand marks greyscaled or recoloured, losing semantic colour |
+| `UP010` | Flattened hierarchy: repeated primary-white text, no secondary level |
+| `UP011` | Hardcoded catalogues/fixtures in product surfaces |
+| `UP012` | Duplicate chip/list identities |
+| `UP013` | Full page surfaces (settings, portfolio, detail) rendered as modals |
+| `UP014` | Asset identity incomplete: symbol/price without class or connection/venue state |
+| `UP015` | Decorative/fabricated chart series |
+| `UP016` | Stacked focus indicators reading as a thick frame |
 
 Every finding includes file, line, snippet, explanation, fix guidance, and a stable fingerprint.
 
@@ -113,6 +121,17 @@ npx uipact check . --format json    # tooling
 npx uipact check . --format sarif   # GitHub code scanning
 npx uipact check . --format github  # Actions annotations
 ```
+
+## Pair it: taste, components, rendered checks
+
+UIPact is the enforcement floor, not the whole stack:
+
+- **Taste/direction skills** (frontend-design, Impeccable, UI/UX Pro Max) choose the look. UIPact then stops that look drifting in later agent edits.
+- **Component skills** (official shadcn skill) teach correct component use. UIPact's registry rule (UP004) blocks local clones of those components.
+- **Rendered checks** — axe-core for WCAG in real states, Playwright/Chromatic/Percy for pixels, keyboard walkthroughs for focus order. UIPact is source-level: it cannot prove contrast in a rendered state, layout, or keyboard flow, and says so.
+- **Guideline review** (Vercel web-design-guidelines) reads 100+ rules with a model. UIPact is deterministic and narrower: same input, same findings, exit code, SARIF, baseline ratchet.
+
+See [Comparison](docs/comparison.md) for the honest table, including where UIPact loses (rule breadth, no rendered checks, no traction yet).
 
 ## Principles
 
