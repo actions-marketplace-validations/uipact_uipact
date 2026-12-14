@@ -15,7 +15,7 @@
 | UP011 | error | Fixture/placeholder data in product code | Registry/data layer; fixtures in tests/stories |
 | UP012 | error | Duplicate rendered identity | Deduplicate by stable identity |
 | UP013 | error | Declared page-level surface in an overlay | Route to a page; overlays for short tasks |
-| UP014 | warn | Ambiguous entity presentation | Name + class/variant + connection/venue state |
+| UP014 | warn | Ambiguous entity presentation | Name + type/variant + state |
 | UP015 | error | Unsourced data visualisation | Sourced data or hide the visualisation |
 | UP016 | error | Stacked focus indicators | Exactly one focus indicator |
 

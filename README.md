@@ -77,7 +77,7 @@ UIPact complements those tools with registry-aware, copy-aware, provenance-aware
 | `UP011` | Fixture/placeholder data in product code |
 | `UP012` | Duplicate rendered identities |
 | `UP013` | Declared page-level surfaces rendered in overlays |
-| `UP014` | Ambiguous entity presentation: symbol/price without class or connection/venue state |
+| `UP014` | Ambiguous entity presentation: identifier/value without type or state |
 | `UP015` | Unsourced data visualisation |
 | `UP016` | Stacked focus indicators reading as a thick frame |
 

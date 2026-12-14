@@ -58,7 +58,7 @@ and a stable fingerprint. Fix the cause, in this order of preference:
 | `UP011` | Fixture/placeholder data in product code | Load from registry/data layer. Fixtures belong in tests/stories; never present them as product. |
 | `UP012` | Duplicate rendered identity | Deduplicate by stable identity before rendering. |
 | `UP013` | Declared page-level surface in an overlay | Route config-declared page-level surfaces to pages. Overlays are for short, focused tasks. |
-| `UP014` | Ambiguous entity presentation | Show name, class/variant, connection/venue state with symbol/logo. |
+| `UP014` | Ambiguous entity presentation | Show name, type/variant, and state with the identifier. |
 | `UP015` | Unsourced data visualisation | Sourced data or hide the visualisation. Never invent values. |
 | `UP016` | Stacked focus indicators | Exactly one indicator. Check mouse click and keyboard focus separately. |
 
