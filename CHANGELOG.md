@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Rules UP009–UP016: icon/brand colour, text hierarchy, hardcoded catalogues/fixtures, duplicate list identities, modal-vs-page surfaces, asset identity completeness, chart series provenance, stacked focus indicators.
+- Rules UP009–UP016: icon/brand colour, text hierarchy, fixture data in product code, duplicate rendered identities, surface-pattern mismatches, entity disambiguation, data-visualisation provenance, stacked focus indicators.
 - Fixed suppression parsing (UP rule IDs); SARIF information URI.
 - Docs: rendered-check companion guidance, taste/component skill pairing, skill pairing.
 

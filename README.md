@@ -39,7 +39,7 @@ npx uipact check . --config uipact.config.json
 
 ## Before → after
 
-![Before and after: the same portfolio screen, drifted by an agent versus held to the design contract](assets/before-after.svg)
+![Before and after: the same product screen, drifted by an agent versus held to the design contract](assets/before-after.svg)
 
 Same screen, same data. Without a gate, agent edits flatten hierarchy, leak engineering labels (`sample data · mock · not live`), hard-code raw colours, clone cards, stack a thick focus frame, and show prices with no source or time. With UIPact in CI, that pull request fails before review — the merged screen keeps plain copy, token colours, registered components, and provenance on every number.
 
@@ -74,11 +74,11 @@ UIPact complements those tools with registry-aware, copy-aware, provenance-aware
 | `UP008` | Arbitrary Tailwind values that bypass named scales |
 | `UP009` | Icon/brand marks greyscaled or recoloured, losing semantic colour |
 | `UP010` | Flattened hierarchy: repeated primary-white text, no secondary level |
-| `UP011` | Hardcoded catalogues/fixtures in product surfaces |
-| `UP012` | Duplicate chip/list identities |
-| `UP013` | Full page surfaces (settings, portfolio, detail) rendered as modals |
-| `UP014` | Asset identity incomplete: symbol/price without class or connection/venue state |
-| `UP015` | Decorative/fabricated chart series |
+| `UP011` | Fixture/placeholder data in product code |
+| `UP012` | Duplicate rendered identities |
+| `UP013` | Declared page-level surfaces rendered in overlays |
+| `UP014` | Ambiguous entity presentation: symbol/price without class or connection/venue state |
+| `UP015` | Unsourced data visualisation |
 | `UP016` | Stacked focus indicators reading as a thick frame |
 
 Every finding includes file, line, snippet, explanation, fix guidance, and a stable fingerprint.

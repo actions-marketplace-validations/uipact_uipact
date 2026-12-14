@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEFAULT_CONFIG, formatSarif, scan } from '../src/index.js';
 
-const cfg = { ...DEFAULT_CONFIG, componentRegistry: { Button: '@acme/ui' } };
+const cfg = { ...DEFAULT_CONFIG, componentRegistry: { Button: '@acme/ui' }, pageSurfaces: ['Account'] };
 test('bad fixture triggers core rules', async () => {
   const findings = await scan(new URL('./fixtures/bad', import.meta.url).pathname, cfg);
   const ids = new Set(findings.map(f => f.ruleId));

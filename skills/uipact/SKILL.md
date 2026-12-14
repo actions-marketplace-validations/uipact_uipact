@@ -55,11 +55,11 @@ and a stable fingerprint. Fix the cause, in this order of preference:
 | `UP008` | Arbitrary design value bypassing named scales | Use the named scale step; extend the scale deliberately if it is genuinely missing a step. |
 | `UP009` | Icon/brand colour stripped | Restore semantic/scene colour or original artwork. Identity marks are not recoloured monochrome. |
 | `UP010` | Flattened hierarchy (all primary white) | Two semantic text levels plus size/weight differences; squint test. |
-| `UP011` | Hardcoded catalogue/fixture in product surface | Load from registry/data layer. Fixtures belong in tests/stories; never present them as product. |
-| `UP012` | Duplicate chip/list identity | Deduplicate by stable identity before rendering. |
-| `UP013` | Full page surface as modal | Route settings/portfolio/detail to pages. Modals are for short confirmations only. |
-| `UP014` | Asset identity incomplete | Show name, class/variant, connection/venue state with symbol/logo. |
-| `UP015` | Decorative/fabricated chart series | Real sourced series or hide the chart. Never invent points. |
+| `UP011` | Fixture/placeholder data in product code | Load from registry/data layer. Fixtures belong in tests/stories; never present them as product. |
+| `UP012` | Duplicate rendered identity | Deduplicate by stable identity before rendering. |
+| `UP013` | Declared page-level surface in an overlay | Route config-declared page-level surfaces to pages. Overlays are for short, focused tasks. |
+| `UP014` | Ambiguous entity presentation | Show name, class/variant, connection/venue state with symbol/logo. |
+| `UP015` | Unsourced data visualisation | Sourced data or hide the visualisation. Never invent values. |
 | `UP016` | Stacked focus indicators | Exactly one indicator. Check mouse click and keyboard focus separately. |
 
 A finding you believe is a false positive is reported as a false positive with
