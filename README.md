@@ -80,7 +80,7 @@ UIPact complements those tools with registry-aware, copy-aware, provenance-aware
 | `UP003` | Local design-token definitions outside configured token files |
 | `UP004` | Cloned registered components instead of imports |
 | `UP005` | Focus/hierarchy violations (removed outline, oversized rings, banned classes) |
-| `UP006` | Financial numbers without source/as-of provenance |
+| `UP006` | Displayed numbers without source/period/as-of provenance |
 | `UP007` | Undefined `var(--token)` references |
 | `UP008` | Arbitrary Tailwind values that bypass named scales |
 | `UP009` | Icon/brand marks greyscaled or recoloured, losing semantic colour |
@@ -94,6 +94,26 @@ UIPact complements those tools with registry-aware, copy-aware, provenance-aware
 
 Every finding includes file, line, snippet, explanation, fix guidance, and a stable fingerprint.
 
+## Install
+
+GitHub Action (available now):
+
+```yaml
+- uses: uipact/uipact@v0.1.0
+  with:
+    path: .
+    config: uipact.config.json
+```
+
+Agent skill: copy [`skills/uipact/SKILL.md`](skills/uipact/SKILL.md) into your agent's skills directory (for example `.claude/skills/uipact/SKILL.md` or your Codex skills folder). The skill tells the agent to run the gate before and after UI work and never weaken rules to pass.
+
+CLI from source until the npm release is published:
+
+```bash
+git clone https://github.com/uipact/uipact && cd uipact
+node src/cli.js check /path/to/your/app --config /path/to/uipact.config.json
+```
+
 ## Quick start
 
 ```bash
@@ -105,14 +125,14 @@ npx uipact check .
 
 ```json
 {
-  "preset": "finance",
+  "preset": "recommended",
   "include": ["src/**/*.{tsx,jsx,css}"],
   "tokenFiles": ["src/**/tokens.css"],
-  "componentRegistry": { "Button": "@acme/ui", "DecisionCard": "@acme/ui" }
+  "componentRegistry": { "Button": "@acme/ui", "Card": "@acme/ui" }
 }
 ```
 
-Presets: `recommended`, `strict`, `finance`. Rules can be set to `off`, `warn`, or `error`.
+Presets: `recommended`, `strict`, and `finance` (stricter provenance for money/risk numbers). Rules can be set to `off`, `warn`, or `error`.
 
 ## Adopting on a legacy codebase: baseline ratchet
 
@@ -159,6 +179,12 @@ See [Comparison](docs/comparison.md) for the honest table, including where UIPac
 - **Honest states.** Missing data must look missing; numbers need provenance.
 - **Registry-aware.** Your component registry is the authority, not a lookalike.
 - **Ratchet, don't big-bang.** Baselines make adoption possible on real codebases.
+
+## Dogfooding and limits
+
+This repository runs UIPact's own test suite and example check in CI on every push, and the Action above is the same code path. That is early dogfooding, not adoption proof: there is no public usage traction yet, and this README does not claim any.
+
+Known limits: source-level heuristics can false-positive (suppress with a reason, or tune config) and cannot judge rendered contrast, layout, or taste. Pair with axe/visual regression for rendered states.
 
 ## Documentation
 

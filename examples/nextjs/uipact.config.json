@@ -1,1 +1,1 @@
-{"componentRegistry":{"Button":"@acme/ui"},"include":["**/*.{tsx,css}"],"preset":"finance","tokenFiles":["**/tokens.css"]}
+{"componentRegistry":{"Button":"@acme/ui"},"include":["**/*.{tsx,css}"],"preset":"recommended","tokenFiles":["**/tokens.css"]}
