@@ -1,0 +1,137 @@
+<p align="center"><img src="assets/banner.svg" alt="UIPact — stop AI-generated UI regressions before merge" width="100%"></p>
+
+<p align="center">
+  <a href="https://github.com/uipact/uipact/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/uipact/uipact/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="Apache-2.0 licence" src="https://img.shields.io/badge/licence-Apache--2.0-blue.svg"></a>
+  <img alt="Node 20 or newer" src="https://img.shields.io/badge/node-%3E%3D20-339933.svg">
+  <img alt="Zero dependencies" src="https://img.shields.io/badge/dependencies-0-success.svg">
+  <img alt="SARIF 2.1.0" src="https://img.shields.io/badge/SARIF-2.1.0-purple.svg">
+</p>
+
+<p align="center"><strong>Copy · tokens · components · focus · provenance — checked in source, before review.</strong></p>
+
+![UIPact terminal demo: three design-contract violations fail the CI gate](assets/terminal-demo.svg)
+
+## Contents
+
+- [Why UIPact](#why-uipact) · [Before → after](#before--after) · [How it works](#how-it-works) · [Rules](#rules) · [Quick start](#quick-start) · [Comparison](#why-not-just-eslint-stylelint-axe-or-chromatic) · [Documentation](#documentation)
+
+## Why UIPact
+
+Coding agents are fast at producing screens and equally fast at drifting away from your design system: engineering labels leak into user copy, raw colours bypass tokens, registered components get cloned locally, focus rings grow, hierarchy flattens, and financial numbers appear without source or time. UIPact is a zero-dependency CI gate that catches those regressions in source, before review.
+
+```bash
+npx uipact check . --config uipact.config.json
+```
+
+```yaml
+- uses: uipact/uipact@v0.1.0
+  with:
+    path: .
+    config: uipact.config.json
+```
+
+## Before → after
+
+![Before and after: agent output drift compared with the design contract](assets/before-after.svg)
+
+## How it works
+
+![UIPact architecture: source and contract flow through eight rules to a CI gate](assets/architecture.svg)
+
+## Why not just ESLint, Stylelint, axe, or Chromatic?
+
+Use them too. They solve different layers:
+
+| Tool | Layer | What it cannot decide |
+|---|---|---|
+| ESLint / Stylelint plugins | Syntax and token usage in one language | Whether copy is user language, a component is a clone of your registry, or a price has provenance |
+| axe-core | Rendered accessibility | Design-system drift that is still technically accessible |
+| Chromatic / visual regression | Pixel change | Whether the change violates your system, and it needs baselines and a browser |
+| **UIPact** | **Design-system contract in source** | Taste. It is a floor, not a designer |
+
+UIPact complements those tools with registry-aware, copy-aware, provenance-aware rules, a baseline ratchet for legacy code, and SARIF output for GitHub code scanning.
+
+## Rules
+
+| Rule | Catches |
+|---|---|
+| `UP001` | Engineering labels in user-facing copy (`sample data`, `mock data`, `not live`, …) |
+| `UP002` | Raw colour literals outside token files |
+| `UP003` | Local design-token definitions outside configured token files |
+| `UP004` | Cloned registered components instead of imports |
+| `UP005` | Focus/hierarchy violations (removed outline, oversized rings, banned classes) |
+| `UP006` | Financial numbers without source/as-of provenance |
+| `UP007` | Undefined `var(--token)` references |
+| `UP008` | Arbitrary Tailwind values that bypass named scales |
+
+Every finding includes file, line, snippet, explanation, fix guidance, and a stable fingerprint.
+
+## Quick start
+
+```bash
+npx uipact init
+npx uipact check .
+```
+
+`uipact.config.json`:
+
+```json
+{
+  "preset": "finance",
+  "include": ["src/**/*.{tsx,jsx,css}"],
+  "tokenFiles": ["src/**/tokens.css"],
+  "componentRegistry": { "Button": "@acme/ui", "DecisionCard": "@acme/ui" }
+}
+```
+
+Presets: `recommended`, `strict`, `finance`. Rules can be set to `off`, `warn`, or `error`.
+
+## Adopting on a legacy codebase: baseline ratchet
+
+Do not fix ten thousand findings before the gate can help. Snapshot today, fail only on new drift, and shrink the baseline over time:
+
+```bash
+npx uipact baseline . --output .uipact-baseline.json
+npx uipact check . --baseline .uipact-baseline.json
+```
+
+## Suppressions require a reason
+
+```tsx
+// uipact-disable-next-line UP001 -- Legal requires the word “sample” in this disclosure.
+<p>Sample disclosure</p>
+```
+
+A suppression without a reason is itself a finding.
+
+## Output formats
+
+```bash
+npx uipact check . --format text    # humans
+npx uipact check . --format json    # tooling
+npx uipact check . --format sarif   # GitHub code scanning
+npx uipact check . --format github  # Actions annotations
+```
+
+## Principles
+
+- **Deterministic.** No model, no network, no telemetry. Same input, same findings.
+- **Zero dependencies.** Node 20+. Auditable in minutes.
+- **Honest states.** Missing data must look missing; numbers need provenance.
+- **Registry-aware.** Your component registry is the authority, not a lookalike.
+- **Ratchet, don't big-bang.** Baselines make adoption possible on real codebases.
+
+## Documentation
+
+- [Rules](docs/rules/README.md)
+- [Configuration](docs/configuration.md)
+- [Comparison](docs/comparison.md)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
+
+## Licence
+
+Apache-2.0.
