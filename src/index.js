@@ -32,6 +32,7 @@ export const DEFAULT_CONFIG = {
   rules: {},
   maxWarnings: 0,
   pageSurfaces: [],
+  renderedChecks: { axe: { enabled: false, urls: [], standard: 'wcag2aa' }, visual: { enabled: false, tool: 'playwright', urls: [], viewports: [{ width: 1440, height: 900 }, { width: 390, height: 844 }] } },
 };
 
 const PRESETS = {
@@ -199,4 +200,109 @@ export function formatSarif(findings) {
 
 export function formatGithub(findings) {
   return findings.map(f => `::${f.severity === 'error' ? 'error' : 'warning'} file=${f.file},line=${f.line},col=${f.column},title=${f.ruleId}::${f.message}`).join('\n') + (findings.length ? '\n' : '');
+}
+
+// --- Advanced: contract inference ---
+export async function inferContract(root) {
+  const rootStat = await stat(root);
+  const all = rootStat.isDirectory() ? await walk(root) : [path.basename(root)];
+  const read = async rel => readFile(rootStat.isDirectory() ? path.join(root, rel) : root, 'utf8');
+  const tokenFiles = all.filter(f => /(?:tokens|theme|globals|variables)\.(?:css|scss)$/.test(f));
+  const tokens = {};
+  for (const rel of tokenFiles) {
+    const text = await read(rel);
+    for (const m of text.matchAll(/(--[a-zA-Z0-9-_]+)\s*:\s*([^;]+);/g)) tokens[m[1]] = m[2].trim();
+  }
+  const registry = {};
+  const componentFiles = all.filter(f => /(?:components\/ui|ui\/|design-system)/.test(f) && /\.(?:tsx|jsx|vue|svelte)$/.test(f));
+  for (const rel of componentFiles) {
+    const text = await read(rel);
+    for (const m of text.matchAll(/export\s+(?:default\s+)?(?:function|const|class)\s+([A-Z][A-Za-z0-9]*)/g)) registry[m[1]] ??= rel;
+  }
+  // Import sources reveal the shared package behind registered components.
+  for (const rel of all.filter(f => /\.(?:tsx|jsx|ts|js)$/.test(f))) {
+    const text = await read(rel);
+    for (const m of text.matchAll(/import\s+{([^}]+)}\s+from\s+['"]([^'"]+)['"]/g)) {
+      for (const name of m[1].split(',').map(s => s.trim().split(/\s+as\s+/)[0])) if (registry[name]) registry[name] = m[2];
+    }
+  }
+  const exts = [...new Set(all.map(f => f.split('.').pop()).filter(e => ['tsx','jsx','vue','svelte','css','scss','html'].includes(e)))];
+  const srcDir = all.some(f => f.startsWith('src/')) ? 'src' : all.some(f => f.startsWith('app/')) ? 'app' : '.';
+  const config = {
+    $schema: 'https://raw.githubusercontent.com/uipact/uipact/main/config-schema.json',
+    preset: 'recommended',
+    include: [`${srcDir}/**/*.{${exts.join(',') || 'tsx,css'}}`],
+    tokenFiles: tokenFiles.map(f => `**/${path.basename(f)}`),
+    componentRegistry: registry,
+    renderedChecks: structuredClone(DEFAULT_CONFIG.renderedChecks),
+  };
+  return { config, evidence: { tokenFiles, tokenCount: Object.keys(tokens).length, tokens, components: Object.keys(registry) } };
+}
+
+// --- Advanced: safe autofix ---
+const SAFE_FIXES = [
+  { ruleId: 'UP005', pattern: /\boutline-none\b/g, replace: () => '', note: 'Remove outline-none; the design system focus indicator applies.' },
+  { ruleId: 'UP005', pattern: /\b(?:focus:|focus-visible:)?ring-(?:4|8)\b/g, replace: () => 'focus-visible:ring-2', note: 'Oversized ring reduced to the standard 2px focus ring.' },
+  { ruleId: 'UP009', pattern: /\bgrayscale\b/g, replace: () => '', note: 'Remove greyscale so semantic/brand colour shows.' },
+];
+export function suggestFixes(findings) {
+  return findings.map(f => {
+    const fix = SAFE_FIXES.find(s => s.ruleId === f.ruleId && s.pattern.test(f.snippet));
+    SAFE_FIXES.forEach(s => { s.pattern.lastIndex = 0; });
+    return { ...f, fix: fix ? { safe: true, note: fix.note } : { safe: false, note: f.help } };
+  });
+}
+export async function applyFixes(root, config = DEFAULT_CONFIG, { dryRun = false } = {}) {
+  const findings = await scan(root, config);
+  const byFile = new Map();
+  for (const f of findings) { if (!byFile.has(f.file)) byFile.set(f.file, []); byFile.get(f.file).push(f); }
+  const changes = [];
+  for (const [file, fileFindings] of byFile) {
+    const full = path.join(root, file);
+    let text = await readFile(full, 'utf8');
+    const before = text;
+    for (const fix of SAFE_FIXES) {
+      if (!fileFindings.some(f => f.ruleId === fix.ruleId)) continue;
+      text = text.replace(fix.pattern, fix.replace).replace(/ {2,}/g, ' ').replace(/className=" /g, 'className="').replace(/ "/g, '"');
+      changes.push({ file, ruleId: fix.ruleId, note: fix.note });
+    }
+    if (text !== before && !dryRun) await writeFile(full, text);
+    if (text === before) changes.splice(changes.findIndex(c => c.file === file), changes.filter(c => c.file === file).length);
+  }
+  return { findings, changes, dryRun };
+}
+
+// --- Advanced: baseline diff ---
+export async function diffBaseline(findings, baselinePath) {
+  let known = new Set();
+  try { known = new Set(JSON.parse(await readFile(baselinePath, 'utf8')).fingerprints || []); } catch {}
+  const current = new Set(findings.map(f => f.fingerprint));
+  return {
+    added: findings.filter(f => !known.has(f.fingerprint)),
+    fixed: [...known].filter(fp => !current.has(fp)),
+    remaining: findings.filter(f => known.has(f.fingerprint)),
+  };
+}
+export function formatBaselineDiff(diff) {
+  const lines = [`Baseline diff: +${diff.added.length} new, -${diff.fixed.length} fixed, ${diff.remaining.length} remaining`];
+  for (const f of diff.added) lines.push(`  + ${f.ruleId} ${f.file}:${f.line} ${f.message}`);
+  for (const fp of diff.fixed) lines.push(`  - fixed ${fp}`);
+  if (diff.added.length) lines.push('New findings must be fixed, not baselined, unless a reviewer approves legacy entries with a reason.');
+  return lines.join('\n') + '\n';
+}
+
+// --- Advanced: PR comment output ---
+export function formatPrComment(findings, baselined = []) {
+  if (!findings.length) return `## UIPact design gate — PASS\n\nNo new design-contract drift. ${baselined.length} baselined finding(s) remain on the ratchet.\n`;
+  const byRule = {};
+  for (const f of findings) (byRule[f.ruleId] ??= []).push(f);
+  let out = `## UIPact design gate — FAIL (${findings.length} finding${findings.length === 1 ? '' : 's'})\n\nTaste chooses. Contract protects. Fix the cause — do not weaken rules or regenerate the baseline to pass.\n`;
+  for (const [id, list] of Object.entries(byRule)) {
+    out += `\n### ${id} ${RULES[id].title} (${list.length})\n\n| File | Line | Finding |\n|---|---|---|\n`;
+    for (const f of list.slice(0, 20)) out += `| \`${f.file}\` | ${f.line} | ${f.message} |\n`;
+    if (list.length > 20) out += `\n…and ${list.length - 20} more.\n`;
+    out += `\nFix: ${RULES[id].help}\n`;
+  }
+  if (baselined.length) out += `\n_${baselined.length} baselined finding(s) not shown (ratchet)._\n`;
+  return out;
 }

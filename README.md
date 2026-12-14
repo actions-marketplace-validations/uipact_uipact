@@ -119,8 +119,9 @@ npx --yes github:uipact/uipact check . --config /path/to/uipact.config.json
 ## Quick start
 
 ```bash
-npx --yes github:uipact/uipact init .
+npx --yes github:uipact/uipact init . --infer   # infer tokens + component registry from your codebase
 npx --yes github:uipact/uipact check .
+npx --yes github:uipact/uipact fix . --dry-run  # preview safe autofixes
 ```
 
 `uipact.config.json`:
@@ -160,8 +161,18 @@ A suppression without a reason is itself a finding.
 npx --yes github:uipact/uipact check . --format text    # humans
 npx --yes github:uipact/uipact check . --format json    # tooling
 npx --yes github:uipact/uipact check . --format sarif   # GitHub code scanning
-npx --yes github:uipact/uipact check . --format github  # Actions annotations
+npx --yes github:uipact/uipact check . --format github     # Actions annotations
+npx --yes github:uipact/uipact check . --format pr-comment # Markdown PR comment
+npx --yes github:uipact/uipact baseline-diff . --baseline .uipact-baseline.json  # +new / -fixed / remaining
 ```
+
+## Advanced
+
+- **Contract inference** — `init --infer` reads your token files and shared-component folders/imports and drafts `uipact.config.json` with the real registry. Review it; inference is evidence, not authority.
+- **Safe autofix** — `fix` applies only mechanical, reversible fixes (removed outlines, oversized rings, greyscaled marks). Everything else is reported with guidance, never guessed. `--dry-run` previews.
+- **Baseline diff** — `baseline-diff` shows new, fixed, and remaining findings so the ratchet visibly shrinks in review.
+- **PR comment** — `--format pr-comment` emits grouped Markdown for a sticky PR comment.
+- **Rendered-check companion** — `renderedChecks` config declares axe (WCAG standard, URLs) and visual (tool, URLs, viewports) checks to run alongside the source gate, so the pairing is config, not folklore.
 
 ## Pair it: taste, components, rendered checks
 

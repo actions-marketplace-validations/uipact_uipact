@@ -38,6 +38,12 @@ disappear. Propose `npx uipact init`, choose the preset that matches the product
 (`recommended`, `strict`, or `finance`), point `tokenFiles` at the real token
 source, and register the real shared components in `componentRegistry`.
 
+Use `init --infer` to draft config from real tokens/components (review it),
+`fix --dry-run` before `fix` for safe mechanical fixes only, `baseline-diff`
+to prove the ratchet shrank, and `--format pr-comment` for PR evidence.
+Declare axe/visual companions in `renderedChecks` config and run them in CI;
+the source gate never substitutes for rendered checks.
+
 For machine-readable evidence use `--format json` (tooling) or `--format sarif`
 (GitHub code scanning). `uipact rules` lists the rule set.
 
