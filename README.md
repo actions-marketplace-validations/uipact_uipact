@@ -24,7 +24,18 @@ Design decisions should be explicit — hierarchy, colour, focus, and provenance
 
 ## Why UIPact
 
-Coding agents are fast at producing screens and equally fast at drifting away from your design system: engineering labels leak into user copy, raw colours bypass tokens, registered components get cloned locally, focus rings grow, hierarchy flattens, and financial numbers appear without source or time. UIPact is a zero-dependency CI gate that catches those regressions in source, before review.
+Coding agents ship screens fast — and drift from your design system just as fast. A review catches it once; the next agent edit brings it back. UIPact turns the problems teams keep re-fixing by hand into a CI gate, so they stop recurring:
+
+| Problem you keep seeing | What UIPact does about it |
+|---|---|
+| Hierarchy collapses — everything the same weight and colour | Fails flattened text hierarchy and stacked focus indicators |
+| Raw colours and arbitrary values bypass your tokens | Fails colour literals, local token definitions, undefined tokens, off-scale values |
+| Shared components get cloned instead of imported | Registry-aware: local lookalikes of registered components fail |
+| Engineering labels leak into user copy (`sample data`, `mock`, `not live`) | Fails internal language in user-facing strings |
+| Numbers and charts appear with no source, period, or update time | Fails unsourced numbers and visualisations — missing stays visibly missing |
+| Focus states grow thick frames or disappear entirely | Fails removed outlines and oversized/stacked rings |
+
+Zero dependencies, deterministic, source-level: the pull request fails before review, with rule, file, line, and fix guidance — not after merge, when a user screenshots it.
 
 ```bash
 npx uipact check . --config uipact.config.json
@@ -41,7 +52,7 @@ npx uipact check . --config uipact.config.json
 
 ![Before and after: the same product screen, drifted by an agent versus held to the design contract](assets/before-after.svg)
 
-Same screen, same data. Without a gate, agent edits flatten hierarchy, leak engineering labels (`sample data · mock · not live`), hard-code raw colours, clone cards, stack a thick focus frame, and show prices with no source or time. With UIPact in CI, that pull request fails before review — the merged screen keeps plain copy, token colours, registered components, and provenance on every number.
+Same screen, same data — an ordinary SaaS workspace dashboard. Without a gate, agent edits flatten hierarchy, leak engineering labels (`sample data · mock · not live`), hard-code raw colours, clone cards, stack a thick focus frame, and show metrics with no period or update time. With UIPact in CI, that pull request fails before review — the merged screen keeps plain copy, token colours, registered components, and provenance on every number.
 
 ## How it works
 
@@ -53,7 +64,7 @@ Use them too. They solve different layers:
 
 | Tool | Layer | What it cannot decide |
 |---|---|---|
-| ESLint / Stylelint plugins | Syntax and token usage in one language | Whether copy is user language, a component is a clone of your registry, or a price has provenance |
+| ESLint / Stylelint plugins | Syntax and token usage in one language | Whether copy is user language, a component is a clone of your registry, or a number has provenance |
 | axe-core | Rendered accessibility | Design-system drift that is still technically accessible |
 | Chromatic / visual regression | Pixel change | Whether the change violates your system, and it needs baselines and a browser |
 | **UIPact** | **Design-system contract in source** | Taste. It is a floor, not a designer |

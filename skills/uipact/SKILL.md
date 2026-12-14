@@ -1,15 +1,18 @@
 ---
 name: uipact
-description: Run the UIPact design gate before and after UI changes in a codebase with a design system. Use when creating or editing user-facing UI, copy, tokens, components, focus/hierarchy styles, or financial numbers, and when interpreting UIPact findings, baselines, or suppressions. Never weaken rules, config, or baselines just to make the gate pass.
+description: Run the UIPact design gate before and after UI changes in a codebase with a design system. Use when creating or editing user-facing UI, copy, tokens, components, focus/hierarchy styles, or displayed numbers, and when interpreting UIPact findings, baselines, or suppressions. Never weaken rules, config, or baselines just to make the gate pass.
 ---
 
 # UIPact design gate
 
-UIPact is a deterministic CI gate for design-system drift in source: engineering
-labels in user copy, token bypass, cloned registered components, focus/hierarchy
-violations, and financial numbers without provenance. It is a floor, not a
-designer: passing does not prove the UI is good, and failing is a defect to fix,
-not an obstacle to route around.
+UIPact exists because agent-generated UI drifts in the same ways, repeatedly:
+hierarchy collapses to one weight and colour, raw values bypass tokens, shared
+components get cloned locally, engineering labels leak into user copy, numbers
+and charts appear without source or time, and focus states stack into thick
+frames or vanish. Fixing these once in review does not stop the next edit from
+reintroducing them — UIPact is the deterministic CI gate that prevents
+recurrence. It is a floor, not a designer: passing does not prove the UI is
+good, and failing is a defect to fix, not an obstacle to route around.
 
 ## When to run it
 
@@ -17,7 +20,7 @@ not an obstacle to route around.
   blamed on, or hidden by, your change.
 - After UI work: before declaring done, opening a PR, or recommending merge.
 - Whenever you touch user-facing copy, design tokens, shared components,
-  focus/selected states, or displayed financial numbers.
+  focus/selected states, or displayed numbers.
 
 ## How to run it
 
@@ -50,7 +53,7 @@ and a stable fingerprint. Fix the cause, in this order of preference:
 | `UP003` | Local design-token definition outside configured token files | Move the definition into the token source; components consume tokens, they do not redefine them. |
 | `UP004` | Cloned registered component | Import the registered component. If it lacks a needed variant, extend the shared component instead of copying it. |
 | `UP005` | Focus/hierarchy violation (removed outline, oversized ring, banned class) | Restore the single specified focus indicator and hierarchy. Mouse and keyboard states must both be checked. |
-| `UP006` | Financial number without source/as-of provenance | Attach source and as-of time from the data layer, or do not show the number. Never fabricate a value, source, or timestamp. |
+| `UP006` | Number without source/as-of provenance | Attach source and as-of time from the data layer, or do not show the number. Never fabricate a value, source, or timestamp. |
 | `UP007` | Undefined `var(--token)` reference | Fix the reference or define the token in the token source. |
 | `UP008` | Arbitrary design value bypassing named scales | Use the named scale step; extend the scale deliberately if it is genuinely missing a step. |
 | `UP009` | Icon/brand colour stripped | Restore semantic/scene colour or original artwork. Identity marks are not recoloured monochrome. |
