@@ -52,9 +52,9 @@ npx --yes github:uipact/uipact check .
 
 ## Before → after
 
-![Before and after: the same product screen, drifted by an agent versus held to the design contract](assets/before-after-v3.svg)
+![Before and after: the same product screen, drifted by an agent versus held to the design contract](assets/before-after-v4.svg)
 
-Same screen, same data — an ordinary SaaS workspace dashboard. Without a gate, agent edits flatten hierarchy, leak engineering labels (`sample data · mock · not live`), hard-code raw colours, clone cards, stack a thick focus frame, and show metrics with no period or update time. With UIPact in CI, that pull request fails before review — the merged screen keeps plain copy, token colours, registered components, and provenance on every number.
+Same screen, same data — an ordinary SaaS workspace dashboard. Without a gate, agent edits flatten hierarchy, leak engineering labels (`sample data · mock · not live`), hard-code raw colours, clone cards, mix radii and button styles, and show metrics with no period or update time. With UIPact in CI, that pull request fails before review — the merged screen keeps plain copy, token colours, registered components, and provenance on every number.
 
 ## How it works
 
