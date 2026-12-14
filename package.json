@@ -22,7 +22,8 @@
     "docs/rules",
     "docs/configuration.md",
     "docs/comparison.md",
-    "skills"
+    "skills",
+    "docs/adoption.md"
   ],
   "keywords": [
     "design-system",
@@ -43,7 +44,9 @@
   "scripts": {
     "check": "node src/cli.js check examples/nextjs --config examples/nextjs/uipact.config.json",
     "pack:check": "npm pack --dry-run",
-    "test": "node --test"
+    "test": "node --test",
+    "prepublishOnly": "npm test && npm run check",
+    "dogfood": "node src/cli.js check examples --config examples/nextjs/uipact.config.json"
   },
   "type": "module",
   "version": "0.1.0",
@@ -54,5 +57,6 @@
   },
   "bugs": {
     "url": "https://github.com/uipact/uipact/issues"
-  }
+  },
+  "sideEffects": false
 }

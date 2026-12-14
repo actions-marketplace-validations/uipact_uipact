@@ -32,3 +32,13 @@ test('suppression with reason works, without reason fails', async () => {
   await writeFile(dir + '/A.tsx', '// uipact-disable-next-line UP001\nexport const a = <p>Sample data</p>;\n');
   assert.ok((await scan(dir, cfg)).some(f => f.ruleId === 'UP001'));
 });
+test('real-world fixture has no false positives', async () => {
+  assert.deepEqual(await scan(new URL('./fixtures/realworld', import.meta.url).pathname, cfg), []);
+});
+test('react and vue examples pass', async () => {
+  for (const ex of ['react','vue']) {
+    const root = new URL(`../examples/${ex}`, import.meta.url).pathname;
+    const { loadConfig } = await import('../src/index.js');
+    assert.deepEqual(await scan(root, await loadConfig(root + '/uipact.config.json')), [], ex);
+  }
+});

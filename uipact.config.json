@@ -1,0 +1,1 @@
+{"preset":"recommended","include":["examples/**/*.{tsx,vue,css}"],"tokenFiles":["examples/**/tokens.css"],"componentRegistry":{"Button":"@acme/ui","Card":"@acme/ui"}}

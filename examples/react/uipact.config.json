@@ -1,0 +1,1 @@
+{"preset":"recommended","include":["src/**/*.{tsx,css}"],"tokenFiles":["src/**/tokens.css"],"componentRegistry":{"Button":"@acme/ui"}}

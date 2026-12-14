@@ -105,7 +105,7 @@ GitHub Action (available now):
     config: uipact.config.json
 ```
 
-Agent skill: copy [`skills/uipact/SKILL.md`](skills/uipact/SKILL.md) into your agent's skills directory (for example `.claude/skills/uipact/SKILL.md` or your Codex skills folder). The skill tells the agent to run the gate before and after UI work and never weaken rules to pass.
+Agent skill: copy [`skills/uipact/SKILL.md`](skills/uipact/SKILL.md) to `.claude/skills/uipact/SKILL.md` (Claude Code) or `$CODEX_HOME/skills/uipact/SKILL.md` (Codex). Examples: [Next.js](examples/nextjs) · [React](examples/react) · [Vue](examples/vue). Full guide: [Adoption](docs/adoption.md). The skill tells the agent to run the gate before and after UI work and never weaken rules to pass.
 
 CLI from source until the npm release is published:
 
@@ -191,6 +191,7 @@ Known limits: source-level heuristics can false-positive (suppress with a reason
 - [Rules](docs/rules/README.md)
 - [Configuration](docs/configuration.md)
 - [Comparison](docs/comparison.md)
+- [Adoption guide](docs/adoption.md)
 
 ## Contributing
 

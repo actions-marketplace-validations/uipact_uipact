@@ -8,7 +8,7 @@ export const RULES = {
   UP003: { title: 'Local design-token definition', severity: 'error', help: 'Define tokens only in configured token files.' },
   UP004: { title: 'Cloned registered component', severity: 'error', help: 'Import the registered component instead of redefining it locally.' },
   UP005: { title: 'Focus or hierarchy violation', severity: 'error', help: 'Keep one visible focus indicator and use semantic hierarchy tokens.' },
-  UP006: { title: 'Displayed number without provenance', severity: 'error', help: 'Attach source and as-of time, or render an honest unavailable state.' },
+  UP006: { title: 'Displayed number without provenance', severity: 'warn', help: 'Attach source and as-of time, or render an honest unavailable state.' },
   UP007: { title: 'Undefined design token', severity: 'error', help: 'Define the token in a configured token file or correct the name.' },
   UP008: { title: 'Arbitrary design value', severity: 'warn', help: 'Use a named scale step instead of an arbitrary value.' },
   UP009: { title: 'Icon or brand mark stripped of colour', severity: 'error', help: 'Restore the semantic/scene colour or original brand artwork; do not greyscale identity marks.' },
@@ -24,10 +24,10 @@ export const RULES = {
 export const DEFAULT_CONFIG = {
   preset: 'recommended',
   include: ['**/*.{js,jsx,ts,tsx,css,scss,html,vue,svelte}'],
-  exclude: ['**/node_modules/**', '**/.next/**', '**/dist/**', '**/coverage/**'],
+  exclude: ['**/node_modules/**', '**/.next/**', '**/dist/**', '**/coverage/**', '**/*.test.*', '**/*.spec.*', '**/*.stories.*', '**/__tests__/**', '**/test/**', '**/tests/**', '**/fixtures/**'],
   tokenFiles: ['**/tokens.css', '**/globals.css', '**/theme.css'],
   componentRegistry: {},
-  engineeringLabels: ['sample data', 'mock data', 'synthetic data', 'not live', 'unverified', 'placeholder data', 'lorem ipsum', 'TODO', 'FIXME'],
+  engineeringLabels: ['sample data', 'mock data', 'synthetic data', 'not live', 'placeholder data', 'lorem ipsum', 'TODO', 'FIXME'],
   bannedClasses: ['outline-none', 'ring-4', 'ring-8', 'focus:ring-4', 'focus-visible:ring-4'],
   rules: {},
   maxWarnings: 0,
@@ -126,10 +126,10 @@ export async function scan(root, config = DEFAULT_CONFIG) {
       const lower = line.toLowerCase();
       for (const label of config.engineeringLabels) {
         const at = lower.indexOf(label.toLowerCase());
-        if (at >= 0 && !line.trim().startsWith('//') && !line.trim().startsWith('*')) emit('UP001', at + 1, `User-facing copy contains “${label}”.`);
+        if (at >= 0 && !/^\s*(\/\/|\/\*|\*|{\/\*|import\b)/.test(line)) emit('UP001', at + 1, `User-facing copy contains “${label}”.`);
       }
       if (!isTokenFile) {
-        for (const m of line.matchAll(/#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch)\(/g)) { if (m[0].startsWith('#') && /(?:href|id|url\()\s*=?\s*["'(]?$/.test(line.slice(0, m.index))) continue; emit('UP002', m.index + 1, `Raw colour “${m[0]}” bypasses semantic tokens.`); }
+        for (const m of line.matchAll(/#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch)\(/g)) { if (m[0].startsWith('#') && /(?:href|id|url\()\s*=?\s*["'(]?$/.test(line.slice(0, m.index))) continue; if (/(?:fill|stroke|stop-color)=/.test(line.slice(Math.max(0,m.index-24), m.index))) continue; emit('UP002', m.index + 1, `Raw colour “${m[0]}” bypasses semantic tokens.`); }
         for (const m of line.matchAll(/(--[a-zA-Z0-9-_]+)\s*:/g)) emit('UP003', m.index + 1, `Token ${m[1]} is defined outside configured token files.`);
       }
       for (const [name, source] of Object.entries(config.componentRegistry || {})) {
@@ -146,11 +146,11 @@ export async function scan(root, config = DEFAULT_CONFIG) {
       for (const m of line.matchAll(/var\((--[a-zA-Z0-9-_]+)/g)) {
         if (tokenNames.size && !tokenNames.has(m[1])) emit('UP007', m.index + 1, `Token ${m[1]} is not defined in configured token files.`);
       }
-      for (const m of line.matchAll(/\b[a-z-]+-\[[^\]]+\]/g)) emit('UP008', m.index + 1, `Arbitrary value “${m[0]}” bypasses the named scale.`);
+      for (const m of line.matchAll(/\b(?:bg|text|border|fill|stroke|ring|outline|from|via|to)-\[(?:#|rgb|hsl|oklch)[^\]]+\]|\btext-\[\d+(?:\.\d+)?(?:px|rem|em)\]/g)) emit('UP008', m.index + 1, `Arbitrary value “${m[0]}” bypasses the named scale.`);
       // UP009 icon/brand colour stripped
       if (/\b(?:grayscale|saturate-0)\b|filter:\s*grayscale|fill:\s*currentColor[^\n]*(?:logo|brand|icon)/i.test(line) && /(icon|logo|brand|mark|img|svg)/i.test(line)) emit('UP009', 1, 'Icon/brand mark is greyscaled or recoloured, losing semantic/brand colour.');
       // UP011 fixture data in product code
-      if (/\bsample\s*:\s*true\b|\b(?:mockData|sampleData|fixtureData|placeholderData)\b/.test(line) || /const\s+(?:ITEMS|ENTITIES|CATALOGUE|CATALOG)\s*=\s*\[/.test(line)) emit('UP011', 1, 'Fixture/placeholder data in product code; use the data layer.');
+      if (/\bsample\s*:\s*true\b|\b(?:mockData|sampleData|fixtureData|placeholderData)\b/.test(line)) emit('UP011', 1, 'Fixture/placeholder data in product code; use the data layer.');
       if (/from\s+['"][^'"]*(?:fixtures?|mocks?|sample-data)[^'"]*['"]/.test(line) && !/(test|spec|stories|__)/i.test(rel)) emit('UP011', 1, 'Product surface imports fixture/mock data.');
       // UP013 declared page-level surface in overlay
       for (const surface of config.pageSurfaces || []) {
@@ -165,7 +165,7 @@ export async function scan(root, config = DEFAULT_CONFIG) {
     const emitFile = (ruleId, lineNo, msg) => { const s2 = suppressed.get(lineNo); if (!(s2?.ruleId === ruleId && s2.reason)) add(ruleId, rel, lineNo, 1, lines[lineNo - 1] || '', msg); };
     // UP010 flattened hierarchy: many primary-white texts, no secondary level
     const whiteCount = (text.match(/text-white\b/g) || []).length;
-    if (whiteCount >= 3 && !/(text-muted|text-secondary|--color-text-secondary|text-neutral|text-zinc|text-slate|text-gray)/.test(text)) emitFile('UP010', lines.findIndex(l => l.includes('text-white')) + 1, 'Hierarchy flattened: repeated primary-white text with no secondary/muted level.');
+    if (whiteCount >= 4 && !/(text-muted|text-secondary|--color-text-secondary|text-neutral|text-zinc|text-slate|text-gray)/.test(text)) emitFile('UP010', lines.findIndex(l => l.includes('text-white')) + 1, 'Hierarchy flattened: repeated primary-white text with no secondary/muted level.');
     // UP012 duplicate rendered identity literals
     const chipIds = [...text.matchAll(/<[A-Z][A-Za-z0-9]*[^>]*(?:id|value|key)=["']([^"']+)["']/g)].map(m => m[1]);
     const dup = chipIds.find((v, i) => chipIds.indexOf(v) !== i);
