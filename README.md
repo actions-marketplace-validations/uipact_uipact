@@ -39,7 +39,9 @@ npx uipact check . --config uipact.config.json
 
 ## Before → after
 
-![Before and after: agent output drift compared with the design contract](assets/before-after.svg)
+![Before and after: the same portfolio screen, drifted by an agent versus held to the design contract](assets/before-after.svg)
+
+Same screen, same data. Without a gate, agent edits flatten hierarchy, leak engineering labels (`sample data · mock · not live`), hard-code raw colours, clone cards, stack a thick focus frame, and show prices with no source or time. With UIPact in CI, that pull request fails before review — the merged screen keeps plain copy, token colours, registered components, and provenance on every number.
 
 ## How it works
 
