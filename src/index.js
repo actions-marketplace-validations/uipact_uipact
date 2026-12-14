@@ -1,0 +1,169 @@
+import { createHash } from 'node:crypto';
+import { readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+export const RULES = {
+  UP001: { title: 'Engineering label in user-facing copy', severity: 'error', help: 'Replace internal state words with user language, or move the state out of the UI.' },
+  UP002: { title: 'Raw colour literal outside token files', severity: 'error', help: 'Name a semantic design token instead of a colour value.' },
+  UP003: { title: 'Local design-token definition', severity: 'error', help: 'Define tokens only in configured token files.' },
+  UP004: { title: 'Cloned registered component', severity: 'error', help: 'Import the registered component instead of redefining it locally.' },
+  UP005: { title: 'Focus or hierarchy violation', severity: 'error', help: 'Keep one visible focus indicator and use semantic hierarchy tokens.' },
+  UP006: { title: 'Financial number without provenance', severity: 'error', help: 'Attach source and as-of time, or render an honest unavailable state.' },
+  UP007: { title: 'Undefined design token', severity: 'error', help: 'Define the token in a configured token file or correct the name.' },
+  UP008: { title: 'Arbitrary design value', severity: 'warn', help: 'Use a named scale step instead of an arbitrary value.' },
+};
+
+export const DEFAULT_CONFIG = {
+  preset: 'recommended',
+  include: ['**/*.{js,jsx,ts,tsx,css,scss,html,vue,svelte}'],
+  exclude: ['**/node_modules/**', '**/.next/**', '**/dist/**', '**/coverage/**'],
+  tokenFiles: ['**/tokens.css', '**/globals.css', '**/theme.css'],
+  componentRegistry: {},
+  engineeringLabels: ['sample data', 'mock data', 'synthetic data', 'not live', 'unverified', 'placeholder data', 'lorem ipsum', 'TODO', 'FIXME'],
+  bannedClasses: ['outline-none', 'ring-4', 'ring-8', 'focus:ring-4', 'focus-visible:ring-4'],
+  rules: {},
+  maxWarnings: 0,
+};
+
+const PRESETS = {
+  recommended: {},
+  strict: { UP008: 'error' },
+  finance: { UP006: 'error', UP008: 'error' },
+};
+
+function globToRegExp(glob) {
+  let out = '^';
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    if (c === '*') {
+      if (glob[i + 1] === '*') { out += '.*'; i++; if (glob[i + 1] === '/') i++; }
+      else out += '[^/]*';
+    } else if (c === '{') {
+      const end = glob.indexOf('}', i);
+      out += `(?:${glob.slice(i + 1, end).split(',').map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`;
+      i = end;
+    } else out += c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+  return new RegExp(`${out}$`);
+}
+const matches = (file, globs) => globs.some(g => globToRegExp(g).test(file));
+
+async function walk(root, base = root) {
+  const entries = await readdir(root, { withFileTypes: true });
+  const files = [];
+  for (const e of entries) {
+    if (e.name.startsWith('.git')) continue;
+    const full = path.join(root, e.name);
+    if (e.isDirectory()) files.push(...await walk(full, base));
+    else if (e.isFile()) files.push(path.relative(base, full).split(path.sep).join('/'));
+  }
+  return files;
+}
+
+function fingerprint(f) {
+  return createHash('sha256').update(`${f.ruleId}|${f.file}|${f.snippet.trim()}`).digest('hex').slice(0, 16);
+}
+
+function suppressions(lines) {
+  const map = new Map();
+  lines.forEach((line, i) => {
+    const m = line.match(/uipact-disable-next-line\s+(DG\d{3})(?:\s+--\s+(.+))?/);
+    if (m) map.set(i + 2, { ruleId: m[1], reason: m[2]?.trim() || '' });
+  });
+  return map;
+}
+
+export async function loadConfig(configPath) {
+  if (!configPath) return structuredClone(DEFAULT_CONFIG);
+  const raw = JSON.parse(await readFile(configPath, 'utf8'));
+  const cfg = { ...structuredClone(DEFAULT_CONFIG), ...raw };
+  cfg.rules = { ...(PRESETS[cfg.preset] || {}), ...(raw.rules || {}) };
+  return cfg;
+}
+
+export async function scan(root, config = DEFAULT_CONFIG) {
+  const rootStat = await stat(root);
+  const all = rootStat.isDirectory() ? await walk(root) : [path.basename(root)];
+  const read = async rel => readFile(rootStat.isDirectory() ? path.join(root, rel) : root, 'utf8');
+  const tokenNames = new Set();
+  for (const rel of all.filter(f => matches(f, config.tokenFiles))) {
+    const text = await read(rel);
+    for (const m of text.matchAll(/(--[a-zA-Z0-9-_]+)\s*:/g)) tokenNames.add(m[1]);
+  }
+  const findings = [];
+  const add = (ruleId, file, line, column, snippet, message) => {
+    const severity = config.rules[ruleId] || RULES[ruleId].severity;
+    if (severity === 'off') return;
+    const f = { ruleId, severity, file, line, column, snippet: snippet.trim().slice(0, 160), message, help: RULES[ruleId].help };
+    f.fingerprint = fingerprint(f);
+    findings.push(f);
+  };
+
+  for (const rel of all) {
+    if (!matches(rel, config.include) || matches(rel, config.exclude)) continue;
+    const text = await read(rel);
+    const lines = text.split(/\r?\n/);
+    const suppressed = suppressions(lines);
+    const isTokenFile = matches(rel, config.tokenFiles);
+    const imported = new Set([...text.matchAll(/import\s+{([^}]+)}/g)].flatMap(m => m[1].split(',').map(s => s.trim().split(/\s+as\s+/).pop())));
+    lines.forEach((line, idx) => {
+      const n = idx + 1;
+      const emit = (ruleId, col, msg) => {
+        const s = suppressed.get(n);
+        if (s?.ruleId === ruleId && s.reason) return;
+        if (s?.ruleId === ruleId && !s.reason) add(ruleId, rel, n, col, line, 'Suppression requires a reason after --.');
+        else add(ruleId, rel, n, col, line, msg);
+      };
+      const lower = line.toLowerCase();
+      for (const label of config.engineeringLabels) {
+        const at = lower.indexOf(label.toLowerCase());
+        if (at >= 0 && !line.trim().startsWith('//') && !line.trim().startsWith('*')) emit('UP001', at + 1, `User-facing copy contains “${label}”.`);
+      }
+      if (!isTokenFile) {
+        for (const m of line.matchAll(/#[0-9a-fA-F]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch)\(/g)) emit('UP002', m.index + 1, `Raw colour “${m[0]}” bypasses semantic tokens.`);
+        for (const m of line.matchAll(/(--[a-zA-Z0-9-_]+)\s*:/g)) emit('UP003', m.index + 1, `Token ${m[1]} is defined outside configured token files.`);
+      }
+      for (const [name, source] of Object.entries(config.componentRegistry || {})) {
+        const def = new RegExp(`(?:function|const|class)\\s+${name}\\b`).exec(line);
+        if (def && !imported.has(name)) emit('UP004', def.index + 1, `${name} is registered from ${source}; import it instead of cloning it.`);
+      }
+      for (const cls of config.bannedClasses) {
+        const at = line.indexOf(cls);
+        if (at >= 0 && !(cls === 'outline-none' && /focus-visible:/.test(text))) emit('UP005', at + 1, `Class “${cls}” violates the focus/hierarchy contract.`);
+      }
+      if (/\b(?:price|balance|pnl|profit|loss|yield|apr|apy)\b/i.test(line) && /[$€£¥]\s?\d|\d+(?:\.\d+)?%/.test(line) && !/(source|asOf|as-of|updatedAt|timestamp)/i.test(text)) {
+        emit('UP006', 1, 'Financial number is rendered without source/as-of provenance in this component.');
+      }
+      for (const m of line.matchAll(/var\((--[a-zA-Z0-9-_]+)/g)) {
+        if (tokenNames.size && !tokenNames.has(m[1])) emit('UP007', m.index + 1, `Token ${m[1]} is not defined in configured token files.`);
+      }
+      for (const m of line.matchAll(/\b[a-z-]+-\[[^\]]+\]/g)) emit('UP008', m.index + 1, `Arbitrary value “${m[0]}” bypasses the named scale.`);
+    });
+  }
+  return findings.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line || a.ruleId.localeCompare(b.ruleId));
+}
+
+export async function applyBaseline(findings, baselinePath) {
+  if (!baselinePath) return { active: findings, baselined: [] };
+  let known = new Set();
+  try { known = new Set(JSON.parse(await readFile(baselinePath, 'utf8')).fingerprints || []); } catch {}
+  return { active: findings.filter(f => !known.has(f.fingerprint)), baselined: findings.filter(f => known.has(f.fingerprint)) };
+}
+
+export async function writeBaseline(findings, baselinePath) {
+  await writeFile(baselinePath, `${JSON.stringify({ version: 1, generatedBy: 'uipact', fingerprints: findings.map(f => f.fingerprint).sort() }, null, 2)}\n`);
+}
+
+export function formatText(findings, baselined = []) {
+  if (!findings.length) return `UIPact: PASS (${baselined.length} baselined finding${baselined.length === 1 ? '' : 's'})\n`;
+  return findings.map(f => `${f.file}:${f.line}:${f.column} ${f.severity} ${f.ruleId} ${f.message}\n  ${f.snippet}\n  Fix: ${f.help}`).join('\n') + `\nUIPact: FAIL (${findings.length} active, ${baselined.length} baselined)\n`;
+}
+
+export function formatSarif(findings) {
+  const used = [...new Set(findings.map(f => f.ruleId))];
+  return JSON.stringify({ $schema: 'https://json.schemastore.org/sarif-2.1.0.json', version: '2.1.0', runs: [{ tool: { driver: { name: 'UIPact', informationUri: 'https://example.invalid/uipact', rules: used.map(id => ({ id, name: id, shortDescription: { text: RULES[id].title }, fullDescription: { text: RULES[id].help }, defaultConfiguration: { level: RULES[id].severity === 'error' ? 'error' : 'warning' } })) } }, results: findings.map(f => ({ ruleId: f.ruleId, level: f.severity === 'error' ? 'error' : 'warning', message: { text: f.message }, partialFingerprints: { uipact: f.fingerprint }, locations: [{ physicalLocation: { artifactLocation: { uri: f.file }, region: { startLine: f.line, startColumn: f.column, snippet: { text: f.snippet } } } }] })) }] }, null, 2);
+}
+
+export function formatGithub(findings) {
+  return findings.map(f => `::${f.severity === 'error' ? 'error' : 'warning'} file=${f.file},line=${f.line},col=${f.column},title=${f.ruleId}::${f.message}`).join('\n') + (findings.length ? '\n' : '');
+}

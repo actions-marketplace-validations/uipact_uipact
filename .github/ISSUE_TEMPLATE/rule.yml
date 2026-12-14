@@ -1,0 +1,11 @@
+name: Rule proposal
+description: Propose a new design-gate rule
+body:
+  - type: textarea
+    id: regression
+    attributes: { label: Regression example }
+    validations: { required: true }
+  - type: textarea
+    id: falsepositives
+    attributes: { label: False-positive risks }
+    validations: { required: true }

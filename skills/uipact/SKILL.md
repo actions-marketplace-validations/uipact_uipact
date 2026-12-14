@@ -1,0 +1,95 @@
+---
+name: uipact
+description: Run the UIPact design gate before and after UI changes in a codebase with a design system. Use when creating or editing user-facing UI, copy, tokens, components, focus/hierarchy styles, or financial numbers, and when interpreting UIPact findings, baselines, or suppressions. Never weaken rules, config, or baselines just to make the gate pass.
+---
+
+# UIPact design gate
+
+UIPact is a deterministic CI gate for design-system drift in source: engineering
+labels in user copy, token bypass, cloned registered components, focus/hierarchy
+violations, and financial numbers without provenance. It is a floor, not a
+designer: passing does not prove the UI is good, and failing is a defect to fix,
+not an obstacle to route around.
+
+## When to run it
+
+- Before UI work: establish the current state so pre-existing findings are not
+  blamed on, or hidden by, your change.
+- After UI work: before declaring done, opening a PR, or recommending merge.
+- Whenever you touch user-facing copy, design tokens, shared components,
+  focus/selected states, or displayed financial numbers.
+
+## How to run it
+
+Use the project's own setup first. Look for `uipact.config.json`, a baseline
+file, and a CI step or GitHub Action using `uipact/uipact`. Then:
+
+```bash
+npx uipact check . --config uipact.config.json
+# with a legacy baseline, if the project has one:
+npx uipact check . --config uipact.config.json --baseline .uipact-baseline.json
+```
+
+If the project has no config yet, do not invent one silently to make findings
+disappear. Propose `npx uipact init`, choose the preset that matches the product
+(`recommended`, `strict`, or `finance`), point `tokenFiles` at the real token
+source, and register the real shared components in `componentRegistry`.
+
+For machine-readable evidence use `--format json` (tooling) or `--format sarif`
+(GitHub code scanning). `uipact rules` lists the rule set.
+
+## Interpreting findings
+
+Each finding carries rule ID, file, line, snippet, explanation, fix guidance,
+and a stable fingerprint. Fix the cause, in this order of preference:
+
+| Rule | Meaning | Correct fix |
+|---|---|---|
+| `UP001` | Engineering label in user-facing copy (`sample data`, `mock data`, `not live`, …) | Write user language, or hide the element until real data exists. Never relabel a fixture as product. |
+| `UP002` | Raw colour literal outside token files | Use the semantic token. If no token fits, add one to the token source — do not inline the colour. |
+| `UP003` | Local design-token definition outside configured token files | Move the definition into the token source; components consume tokens, they do not redefine them. |
+| `UP004` | Cloned registered component | Import the registered component. If it lacks a needed variant, extend the shared component instead of copying it. |
+| `UP005` | Focus/hierarchy violation (removed outline, oversized ring, banned class) | Restore the single specified focus indicator and hierarchy. Mouse and keyboard states must both be checked. |
+| `UP006` | Financial number without source/as-of provenance | Attach source and as-of time from the data layer, or do not show the number. Never fabricate a value, source, or timestamp. |
+| `UP007` | Undefined `var(--token)` reference | Fix the reference or define the token in the token source. |
+| `UP008` | Arbitrary design value bypassing named scales | Use the named scale step; extend the scale deliberately if it is genuinely missing a step. |
+
+A finding you believe is a false positive is reported as a false positive with
+evidence (file, line, why the rule misfires). It is not silently suppressed.
+
+## Baseline and suppression discipline
+
+- The baseline is a ratchet for legacy code: snapshot today, fail on new drift,
+  shrink over time. Regenerating a baseline to absorb your own new findings is
+  forbidden. Baseline changes must only remove entries, unless a human reviewer
+  explicitly approves adding legacy entries with a reason.
+- Suppressions require a specific reason on the line:
+
+  ```tsx
+  // uipact-disable-next-line UP001 -- Legal requires the word "sample" in this disclosure.
+  ```
+
+  A suppression without a reason is itself a finding. Prefer fixing over
+  suppressing; suppress only where the rule genuinely does not apply, and keep
+  the scope to one line and one rule.
+- Never weaken the gate to pass: do not set rules to `off`/`warn`, narrow
+  `include`, remove registry entries, edit token-file lists, or add broad
+  suppressions as a way to make your change green. Config changes that reduce
+  coverage need explicit human approval and a stated reason in the PR.
+
+## Reporting evidence
+
+Report the gate result as evidence, not as a claim:
+
+- Exact command run, config and baseline used, and the commit or working-tree
+  state it ran against.
+- Finding counts before and after your change, by rule, for the files you
+  touched and for the whole checked scope.
+- Any new suppression or baseline change, with its reason and approver.
+- What the gate cannot prove: visual quality, layout, contrast in rendered
+  states, keyboard flow, and data correctness still need rendered preview and
+  interaction checks. Say so instead of implying full verification.
+
+If UIPact cannot run (no Node 20+, package unavailable, config missing), say
+exactly that and mark the gate NOT VERIFIED. Do not substitute a grep, a
+screenshot, or your own reading and call it the gate.

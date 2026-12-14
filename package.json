@@ -1,0 +1,58 @@
+{
+  "bin": {
+    "uipact": "src/cli.js"
+  },
+  "description": "CI design gate that stops AI-generated UI regressions before merge",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    ".": "./src/index.js",
+    "./config-schema.json": "./config-schema.json"
+  },
+  "files": [
+    "src",
+    "examples",
+    "action.yml",
+    "config-schema.json",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "assets",
+    "docs/rules",
+    "docs/configuration.md",
+    "docs/comparison.md",
+    "skills"
+  ],
+  "keywords": [
+    "design-system",
+    "design-tokens",
+    "ci",
+    "lint",
+    "ai",
+    "ui",
+    "sarif",
+    "github-action"
+  ],
+  "license": "Apache-2.0",
+  "name": "uipact",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "check": "node src/cli.js check examples/nextjs --config examples/nextjs/uipact.config.json",
+    "pack:check": "npm pack --dry-run",
+    "test": "node --test"
+  },
+  "type": "module",
+  "version": "0.1.0",
+  "homepage": "https://github.com/uipact/uipact#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/uipact/uipact.git"
+  },
+  "bugs": {
+    "url": "https://github.com/uipact/uipact/issues"
+  }
+}

@@ -1,0 +1,30 @@
+name: UIPact
+description: Stop AI-generated UI regressions before merge
+branding:
+  icon: shield
+  color: blue
+inputs:
+  path:
+    description: Path to scan
+    default: .
+  config:
+    description: UIPact config file
+    required: false
+  baseline:
+    description: Baseline file for ratcheting existing findings
+    required: false
+  format:
+    description: text, json, sarif, or github
+    default: github
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - shell: bash
+      run: |
+        args=(check "${{ inputs.path }}" --format "${{ inputs.format }}")
+        if [ -n "${{ inputs.config }}" ]; then args+=(--config "${{ inputs.config }}"); fi
+        if [ -n "${{ inputs.baseline }}" ]; then args+=(--baseline "${{ inputs.baseline }}"); fi
+        node "${{ github.action_path }}/src/cli.js" "${args[@]}"
