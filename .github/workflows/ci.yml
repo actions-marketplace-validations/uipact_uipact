@@ -8,11 +8,64 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  node:
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [20, 22, 24]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 20
-      - run: npm test
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.version }}
+          package-manager-cache: false
+      - run: npm run verify
+
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check a clean consumer
+        uses: ./
+        id: clean
+        with:
+          path: examples/quickstart
+      - name: Introduce a local Button
+        run: cp examples/quickstart/Save.before.txt examples/quickstart/src/Save.tsx
+      - name: Expect a policy failure
+        id: blocked
+        continue-on-error: true
+        uses: ./
+        with:
+          path: examples/quickstart
+          format: json
+      - name: Verify that the intended rule blocked the change
+        env:
+          CLEAN: ${{ steps.clean.outputs.exit-code }}
+          BLOCKED: ${{ steps.blocked.outputs.exit-code }}
+          OUTCOME: ${{ steps.blocked.outcome }}
+        run: |
+          test "$CLEAN" = 0
+          test "$BLOCKED" = 1
+          test "$OUTCOME" = failure
+          status=0
+          node src/cli.js check examples/quickstart --format github > "$RUNNER_TEMP/annotations" || status=$?
+          test "$status" = 1
+          grep -F 'file=examples/quickstart/src/Save.tsx,line=1,col=8,title=UP004::' "$RUNNER_TEMP/annotations"
+
+  # Preserve the exact check name required by Protect main.
+  test:
+    needs: [node, action]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both the CLI matrix and composite Action
+        env:
+          CLI: ${{ needs.node.result }}
+          ACTION: ${{ needs.action.result }}
+        run: test "$CLI" = success && test "$ACTION" = success

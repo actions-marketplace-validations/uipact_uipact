@@ -1,0 +1,18 @@
+export const RULES = {
+  UP001: { title: 'Engineering label in user-facing copy', severity: 'error', help: 'Replace internal state words with user language, or move the state out of the UI.' },
+  UP002: { title: 'Raw colour literal outside token files', severity: 'error', help: 'Name a semantic design token instead of a colour value.' },
+  UP003: { title: 'Local design-token definition', severity: 'error', help: 'Define tokens only in configured token files.' },
+  UP004: { title: 'Cloned registered component', severity: 'error', help: 'Import the registered component instead of redefining it locally.' },
+  UP005: { title: 'Focus or hierarchy violation', severity: 'error', help: 'Keep one visible focus indicator and use semantic hierarchy tokens.' },
+  UP006: { title: 'Displayed number without provenance', severity: 'warn', help: 'Attach source and as-of time, or render an honest unavailable state.' },
+  UP007: { title: 'Undefined design token', severity: 'error', help: 'Define the token in a configured token file or correct the name.' },
+  UP008: { title: 'Arbitrary design value', severity: 'warn', help: 'Use a named scale step instead of an arbitrary value.' },
+  UP009: { title: 'Icon or brand mark stripped of colour', severity: 'error', help: 'Restore the semantic/scene colour or original brand artwork; do not greyscale identity marks.' },
+  UP010: { title: 'Flattened text hierarchy', severity: 'warn', help: 'Use at least two semantic text levels (primary + secondary/muted) with size/weight differences.' },
+  UP011: { title: 'Fixture or placeholder data in product code', severity: 'error', help: 'Load real data through the data layer; fixtures belong in tests and stories.' },
+  UP012: { title: 'Duplicate rendered identity', severity: 'error', help: 'Deduplicate by stable identity before rendering repeated items.' },
+  UP013: { title: 'Declared page-level surface in an overlay', severity: 'error', help: 'Route surfaces declared page-level in config to a page; overlays are for short, focused tasks.' },
+  UP014: { title: 'Ambiguous entity presentation', severity: 'warn', help: 'Show enough name, type/variant, and state to uniquely identify the entity; values need provenance (UP006).' },
+  UP015: { title: 'Unsourced data visualisation', severity: 'error', help: 'Render visualisations only from sourced data; hide them when no data exists.' },
+  UP016: { title: 'Stacked focus indicators', severity: 'error', help: 'Keep exactly one focus indicator (border, ring, or outline), not stacked layers that read as a thick frame.' },
+};

@@ -8,36 +8,46 @@
     },
     "bannedClasses": {
       "items": {
-        "type": "string"
+        "type": "string",
+        "minLength": 1
       },
       "type": "array"
     },
     "baseline": {
-      "type": "string"
+      "type": "string",
+      "minLength": 1
     },
     "componentRegistry": {
       "additionalProperties": {
-        "type": "string"
+        "type": "string",
+        "minLength": 1
       },
-      "type": "object"
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$"
+      }
     },
     "engineeringLabels": {
       "items": {
-        "type": "string"
+        "type": "string",
+        "minLength": 1
       },
       "type": "array"
     },
     "exclude": {
       "items": {
-        "type": "string"
+        "type": "string",
+        "minLength": 1
       },
       "type": "array"
     },
     "include": {
       "items": {
-        "type": "string"
+        "type": "string",
+        "minLength": 1
       },
-      "type": "array"
+      "type": "array",
+      "minItems": 1
     },
     "maxWarnings": {
       "minimum": 0,
@@ -58,17 +68,39 @@
           "error"
         ]
       },
-      "type": "object"
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "UP001",
+          "UP002",
+          "UP003",
+          "UP004",
+          "UP005",
+          "UP006",
+          "UP007",
+          "UP008",
+          "UP009",
+          "UP010",
+          "UP011",
+          "UP012",
+          "UP013",
+          "UP014",
+          "UP015",
+          "UP016"
+        ]
+      }
     },
     "tokenFiles": {
       "items": {
-        "type": "string"
+        "type": "string",
+        "minLength": 1
       },
       "type": "array"
     },
     "pageSurfaces": {
       "items": {
-        "type": "string"
+        "type": "string",
+        "minLength": 1
       },
       "type": "array"
     },
@@ -126,6 +158,17 @@
             }
           }
         }
+      }
+    },
+    "componentFiles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Scan-root relative path to a component's canonical definition, keyed by registered name.",
+      "propertyNames": {
+        "pattern": "^[A-Za-z_$][A-Za-z0-9_$]*$"
       }
     }
   },
