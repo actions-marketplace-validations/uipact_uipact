@@ -114,7 +114,7 @@ export async function scanProject(root, config = DEFAULT_CONFIG, { edits = false
         if (overlay.test(line) || trigger.test(line)) emit('UP013', 1, `${name} is declared page-level in config, not an overlay.`);
       }
       // UP015 unsourced visualisation
-      if (/(sparkline|chart|polyline)/i.test(line) && /(Math\.random|points\s*=\s*["'][0-9,\s]+["']|data\s*=\s*\[\s*\d)/i.test(line)) emit('UP015', 1, 'Visualisation uses unsourced data instead of a sourced series.');
+      if (/(sparkline|chart|polyline)/i.test(line) && /(Math\.random|points\s*=\s*["'][0-9,\s]+["']|(?:^|\s)data\s*=\s*(?:\{\s*)?\[\s*[-+]?\d)/i.test(line)) emit('UP015', 1, 'Visualisation uses unsourced data instead of a sourced series.');
       // UP016 stacked focus indicators on one element/line
       const focusLayers = [/focus-visible:border/, /focus-visible:ring/, /focus-visible:outline/, /:focus-visible\s*{[^}]*outline/].filter(r => r.test(line)).length;
       if (focusLayers >= 2) emit('UP016', 1, 'Stacked focus indicators (border + ring/outline) read as a thick frame; keep one.');

@@ -20,7 +20,7 @@ const pairs = {
   UP012: ['<Chip id="a"/><Chip id="a"/>', '<Chip id="a"/><Chip id="b"/>'],
   UP013: ['<Dialog><Account/></Dialog>', '<main><Account/></main>'],
   UP014: ['<p>{item.value}</p>', '<p>{item.type} {item.value}</p>'],
-  UP015: ['<Chart data=[1,2] />', '<Chart data={series} />'],
+  UP015: ['<Chart data={[1, 2]} />', '<Chart data={series} />'],
   UP016: ['<a className="focus-visible:border focus-visible:ring-2">', '<a className="focus-visible:ring-2">'],
 };
 
@@ -82,4 +82,13 @@ test('reports escape delimiters in filenames and rule messages', () => {
   assert.match(github, /5%25%0Anew/);
   const pr = formatPrComment([finding]);
   assert.doesNotMatch(pr, /<span>|file\|name/);
+});
+
+test('UP015 distinguishes literal JSX series from indexed data and unrelated metadata', async t => {
+  const root = await writeProject(t, {
+    'Chart.tsx': '<Chart data={ [ -1, 2 ] } />\n<Chart data={series[0]} />\n<Chart metadata={[0]} />',
+    'Series.js': 'const chart = { data: [1, 2] }',
+  });
+  const findings = await scan(root);
+  assert.deepEqual(findings.map(f => [f.ruleId, f.file, f.line]), [['UP015', 'Chart.tsx', 1]]);
 });
