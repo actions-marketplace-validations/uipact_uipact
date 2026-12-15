@@ -5,52 +5,28 @@ description: Run the UIPact design gate before and after UI changes in a codebas
 
 # UIPact design gate
 
-UIPact exists because agent-generated UI drifts in the same ways, repeatedly:
-hierarchy collapses to one weight and colour, raw values bypass tokens, shared
-components get cloned locally, engineering labels leak into user copy, numbers
-and charts appear without source or time, and focus states stack into thick
-frames or vanish. Fixing these once in review does not stop the next edit from
-reintroducing them — UIPact is the deterministic CI gate that prevents
-recurrence. It is a floor, not a designer: passing does not prove the UI is
-good, and failing is a defect to fix, not an obstacle to route around.
+Check the source before and after an edit. A pass says only that the configured source checks passed.
+Verify keyboard navigation, visual hierarchy, layout and real data separately.
 
-## When to run it
+## Run the project’s pinned tool
 
-- Before UI work: establish the current state so pre-existing findings are not
-  blamed on, or hidden by, your change.
-- After UI work: before declaring done, opening a PR, or recommending merge.
-- Whenever you touch user-facing copy, design tokens, shared components,
-  focus/selected states, or displayed numbers.
+Read the project workflow, `uipact.config.json` and any baseline first. Use the project’s own command if available.
+The example below assumes an adjacent source checkout named `tool` at the same revision as CI.
+Pass the config explicitly for compatibility with v0.1.0. Add `--baseline .uipact-baseline.json` only if the project already uses that file.
 
-## How to run it
-
-Use the project's own setup first. Look for `uipact.config.json`, a baseline
-file, and a CI step or GitHub Action using `uipact/uipact`. Then:
-
-```bash
-npx uipact check . --config uipact.config.json
-# with a legacy baseline, if the project has one:
-npx uipact check . --config uipact.config.json --baseline .uipact-baseline.json
+```sh
+node ../tool/src/cli.js check . --config uipact.config.json
+node ../tool/src/cli.js check . --config uipact.config.json --format json
 ```
 
-If the project has no config yet, do not invent one silently to make findings
-disappear. Propose `npx uipact init`, choose the preset that matches the product
-(`recommended`, `strict`, or `finance`), point `tokenFiles` at the real token
-source, and register the real shared components in `componentRegistry`.
-
-Use `init --infer` to draft config from real tokens/components (review it),
-`fix --dry-run` before `fix` for safe mechanical fixes only, `baseline-diff`
-to prove the ratchet shrank, and `--format pr-comment` for PR evidence.
-Declare axe/visual companions in `renderedChecks` config and run them in CI;
-the source gate never substitutes for rendered checks.
-
-For machine-readable evidence use `--format json` (tooling) or `--format sarif`
-(GitHub code scanning). `uipact rules` lists the rule set.
+If there is no agreed policy, propose a scope, registry and real token files for review. Keep the command and policy consistent across runs.
+Development versions also support `init --infer`, `fix --dry-run`, `baseline-diff` and `--format pr-comment`.
+Check the revision before relying on them. Preview fixes, inspect a clean diff and run the check again.
+PR Markdown is output only. Run any browser checks independently.
 
 ## Interpreting findings
 
-Each finding carries rule ID, file, line, snippet, explanation, fix guidance,
-and a stable fingerprint. Fix the cause, in this order of preference:
+Use the file, line, rule ID, snippet, explanation and fix guidance in a finding to reproduce it. Review each case before editing.
 
 | Rule | Meaning | Correct fix |
 |---|---|---|
@@ -71,55 +47,20 @@ and a stable fingerprint. Fix the cause, in this order of preference:
 | `UP015` | Unsourced data visualisation | Sourced data or hide the visualisation. Never invent values. |
 | `UP016` | Stacked focus indicators | Exactly one indicator. Check mouse click and keyboard focus separately. |
 
-A finding you believe is a false positive is reported as a false positive with
-evidence (file, line, why the rule misfires). It is not silently suppressed.
+Report plausible false positives with a minimal redacted file, config and expected result. Do not silently suppress them.
 
-## Pairing with other skills and rendered checks
+## Baselines and exceptions
 
-UIPact enforces the contract; it does not choose taste or teach components.
-Use taste/direction skills to decide the look and component skills (e.g.
-shadcn) for correct component use, then UIPact to stop drift. Always pair
-with rendered checks the source gate cannot do: axe-core (WCAG in state),
-visual regression (Playwright/Chromatic/Percy), and a keyboard walkthrough
-(focus visible, not obscured, drawer/modal focus return, draft preserved).
+- Reuse the reviewed baseline. Do not regenerate it to absorb a new violation. Check duplicate occurrences manually on v0.1.0.
+- Remove resolved entries in a reviewed change. Obtain approval and record a reason before adding accepted legacy debt or reducing coverage.
+- A suppression targets one rule on the next line and needs a specific reason. Prefer a correction when the rule applies.
 
-## Baseline and suppression discipline
+```tsx
+// uipact-disable-next-line UP001 -- This tutorial names the “Sample data” menu item.
+export const help = <p>Choose Sample data to start the tutorial.</p>
+```
 
-- The baseline is a ratchet for legacy code: snapshot today, fail on new drift,
-  shrink over time. Regenerating a baseline to absorb your own new findings is
-  forbidden. Baseline changes must only remove entries, unless a human reviewer
-  explicitly approves adding legacy entries with a reason.
-- Suppressions require a specific reason on the line:
+## Report results
 
-  ```tsx
-  // uipact-disable-next-line UP001 -- Legal requires the word "sample" in this disclosure.
-  ```
-
-  A suppression without a reason is itself a finding. Prefer fixing over
-  suppressing; suppress only where the rule genuinely does not apply, and keep
-  the scope to one line and one rule.
-- Never weaken the gate to pass: do not set rules to `off`/`warn`, narrow
-  `include`, remove registry entries, edit token-file lists, or add broad
-  suppressions as a way to make your change green. Config changes that reduce
-  coverage need explicit human approval and a stated reason in the PR.
-
-## Reporting evidence
-
-Report the gate result as evidence, not as a claim:
-
-- Exact command run, config and baseline used, and the commit or working-tree
-  state it ran against.
-- Finding counts before and after your change, by rule, for the files you
-  touched and for the whole checked scope.
-- Any new suppression or baseline change, with its reason and approver.
-- What the gate cannot prove: visual quality, layout, contrast in rendered
-  states, keyboard flow, and data correctness still need rendered preview and
-  interaction checks. Say so instead of implying full verification.
-
-If UIPact cannot run (no Node 20+, package unavailable, config missing), say
-exactly that and mark the gate NOT VERIFIED. Do not substitute a grep, a
-screenshot, or your own reading and call it the gate.
-
-## Philosophy
-
-Taste chooses, contract protects. Design decisions are explicit; drift is a defect. Hierarchy, colour, and focus carry semantics — never flatten, stack, or strip them for convenience. No template slop: if a choice was not made deliberately, make it deliberately or flag it. Evidence over vibes: report rule, file, and line for every claim.
+Record the revision, working directory, command, scope, config and baseline, exit status and counts before and after the change.
+Explain any exception. State which checks were run in a browser. Label the gate **NOT VERIFIED** if the tool or required inputs were unavailable.
