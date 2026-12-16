@@ -1,78 +1,143 @@
 #!/usr/bin/env node
-import { access, mkdir, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { RULES, applyBaseline, applyFixes, diffBaseline, formatBaselineDiff, formatGithub, formatPrComment, formatSarif, formatText, inferContract, loadConfig, scan, suggestFixes, writeBaseline } from './index.js';
+import { parseArgs } from 'node:util';
+import {
+  RULES, applyBaseline, applyFixes, diffBaseline, formatBaselineDiff, formatGithub, formatPrComment,
+  formatSarif, formatText, inferContract, resolveConfig, scanProject, starterConfig, summarize, writeBaseline,
+} from './index.js';
 
-const args = process.argv.slice(2);
-const command = args[0] || 'check';
-const opt = name => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
-const positional = args.slice(1).filter((a, i, arr) => !a.startsWith('--') && !arr[i - 1]?.startsWith('--'));
+const version = createRequire(import.meta.url)('../package.json').version;
+const help = `UIPact ${version} — Check your UI source against a design contract.
 
-if (command === '--help' || command === 'help') {
-  console.log(`UIPact — stop AI-generated UI regressions before merge
-
-Usage:
   uipact check [path] [--config file] [--format text|json|sarif|github|pr-comment] [--baseline file] [--output file]
   uipact baseline [path] [--config file] [--output .uipact-baseline.json]
-  uipact baseline-diff [path] [--config file] --baseline file
-  uipact fix [path] [--config file] [--dry-run]
+  uipact baseline-diff [path] [--config file] [--baseline file]
+  uipact fix [path] [--config file] [--baseline file] [--dry-run]
   uipact init [path] [--infer]
   uipact rules
-`);
-  process.exit(0);
-}
-if (command === 'rules') {
-  for (const [id, r] of Object.entries(RULES)) console.log(`${id} ${r.severity} ${r.title}`);
-  process.exit(0);
-}
-if (command === 'init') {
-  const target = path.resolve(args[1] || '.');
-  const file = path.join(target, 'uipact.config.json');
-  try { await access(file); console.error(`Refusing to overwrite ${file}`); process.exit(2); } catch {}
-  await mkdir(target, { recursive: true });
-  if (args.includes('--infer')) {
-    const { config, evidence } = await inferContract(target);
-    await writeFile(file, `${JSON.stringify(config, null, 2)}\n`);
-    console.log(`Created ${file} (inferred: ${evidence.tokenCount} tokens from ${evidence.tokenFiles.join(', ') || 'no token files'}, ${evidence.components.length} registered components: ${evidence.components.join(', ') || 'none'}). Review before committing.`);
-  } else {
-    await writeFile(file, `${JSON.stringify({ $schema: 'https://raw.githubusercontent.com/uipact/uipact/main/config-schema.json', preset: 'recommended', include: ['src/**/*.{tsx,jsx,vue,css}'], tokenFiles: ['src/**/tokens.css'], componentRegistry: {} }, null, 2)}\n`);
-    console.log(`Created ${file}`);
-  }
-  process.exit(0);
-}
-if (command === 'fix') {
-  const root = positional[0] || '.';
-  const config = await loadConfig(opt('--config'));
-  const { findings, changes, dryRun } = await applyFixes(root, config, { dryRun: args.includes('--dry-run') });
-  for (const c of changes) console.log(`${dryRun ? 'would fix' : 'fixed'} ${c.ruleId} ${c.file}: ${c.note}`);
-  const manual = suggestFixes(findings).filter(f => !f.fix.safe);
-  console.log(`UIPact fix: ${changes.length} safe fix(es)${dryRun ? ' (dry run)' : ''}, ${manual.length} finding(s) need a human/agent decision.`);
-  process.exit(0);
-}
-if (!['check', 'baseline', 'baseline-diff'].includes(command)) { console.error(`Unknown command: ${command}`); process.exit(2); }
 
-const root = positional[0] || '.';
-const config = await loadConfig(opt('--config'));
-const findings = await scan(root, config);
-if (command === 'baseline-diff') {
-  const diff = await diffBaseline(findings, opt('--baseline') || config.baseline || '.uipact-baseline.json');
-  process.stdout.write(formatBaselineDiff(diff));
-  process.exit(diff.added.length ? 1 : 0);
+Configuration: --config, then uipact.config.json in the scan directory, then defaults.
+Exit codes: 0 passed or command completed, 1 policy failed, 2 invalid input or operational error.`;
+
+const commands = {
+  check: ['config', 'baseline', 'format', 'output'],
+  baseline: ['config', 'output'],
+  'baseline-diff': ['config', 'baseline'],
+  fix: ['config', 'baseline', 'dry-run'],
+  init: ['infer'],
+  rules: [],
+};
+const formats = ['text', 'json', 'sarif', 'github', 'pr-comment'];
+const defaultBaseline = '.uipact-baseline.json';
+
+function parse(argv) {
+  const command = argv.shift() ?? 'check';
+  if (!Object.hasOwn(commands, command)) throw new Error('Unknown command: ' + command);
+  const options = Object.fromEntries(commands[command].map(key => [
+    key, { type: ['infer', 'dry-run'].includes(key) ? 'boolean' : 'string' },
+  ]));
+  const { values, positionals, tokens } = parseArgs({ args: argv, options, allowPositionals: true, tokens: true });
+  if (positionals.length > (command === 'rules' ? 0 : 1)) throw new Error('Too many paths');
+  const seen = new Set();
+  for (const token of tokens) {
+    if (token.kind !== 'option') continue;
+    if (seen.has(token.name)) throw new Error('Repeated option --' + token.name);
+    if (token.value === '') throw new Error('Empty value for --' + token.name);
+    seen.add(token.name);
+  }
+  if (values.format && !formats.includes(values.format)) throw new Error('Unknown format: ' + values.format);
+  const root = positionals[0] ?? '.';
+  if (!root.trim()) throw new Error('Empty scan path');
+  return { command, root, options: values };
 }
-if (command === 'baseline') {
-  const out = opt('--output') || '.uipact-baseline.json';
-  await writeBaseline(findings, out);
-  console.log(`Wrote ${findings.length} fingerprints to ${out}`);
-  process.exit(0);
+
+async function init(root, infer) {
+  const file = path.join(root, 'uipact.config.json');
+  await mkdir(root, { recursive: true });
+  const { config, evidence } = infer ? await inferContract(root) : { config: starterConfig() };
+  try {
+    await writeFile(file, JSON.stringify(config, null, 2) + '\n', { flag: 'wx' });
+  } catch (error) {
+    if (error.code === 'EEXIST') throw new Error('Refusing to overwrite ' + file);
+    throw error;
+  }
+  console.log('Created ' + file);
+  if (evidence) console.log(`Inferred ${evidence.tokenCount} tokens and ${evidence.components.length} components. Review before committing.`);
 }
-const { active, baselined } = await applyBaseline(findings, opt('--baseline') || config.baseline);
-const format = opt('--format') || 'text';
-const output = format === 'json' ? JSON.stringify({ findings: active, baselined }, null, 2)
-  : format === 'sarif' ? formatSarif(active)
-  : format === 'github' ? formatGithub(active)
-  : format === 'pr-comment' ? formatPrComment(active, baselined)
-  : formatText(active, baselined);
-if (opt('--output')) await writeFile(opt('--output'), output); else process.stdout.write(output);
-const errors = active.filter(f => f.severity === 'error').length;
-const warnings = active.filter(f => f.severity === 'warn').length;
-process.exit(errors || warnings > (config.maxWarnings ?? 0) ? 1 : 0);
+
+function render(format, active, baselined, summary, base) {
+  if (format === 'json') return JSON.stringify({ findings: active, baselined, summary }, null, 2) + '\n';
+  if (format === 'pr-comment') return formatPrComment(active, baselined, summary);
+  if (format === 'github' || format === 'sarif') {
+    // Annotations are relative to the workflow workspace, fingerprints to the scan root.
+    const located = active.map(f => ({
+      ...f, file: path.relative(process.cwd(), path.join(base, f.file)).split(path.sep).join('/'),
+    }));
+    return format === 'github' ? formatGithub(located) : formatSarif(located);
+  }
+  return formatText(active, baselined, summary);
+}
+
+async function main(argv) {
+  if (argv[0] === '--help' || (argv.length === 2 && argv[1] === '--help') || argv[0] === 'help' || argv[0] === '-h') {
+    console.log(help);
+    return 0;
+  }
+  if (argv[0] === '--version') {
+    console.log(version);
+    return 0;
+  }
+  const { root, command, options } = parse(argv);
+  if (command === 'rules') {
+    for (const [id, r] of Object.entries(RULES)) console.log(`${id} ${r.severity} ${r.title}`);
+    return 0;
+  }
+  if (command === 'init') {
+    await init(root, options.infer);
+    return 0;
+  }
+  const { config, file } = await resolveConfig(root, options.config);
+  const baseline = options.baseline ?? (config.baseline && path.resolve(path.dirname(file), config.baseline));
+  const source = file ?? 'built-in defaults';
+  if (command === 'fix') {
+    const { findings, changes, dryRun, files } = await applyFixes(root, config, {
+      dryRun: options['dry-run'], baseline,
+    });
+    console.error(`Scanned ${files} files with ${source}`);
+    for (const c of changes) {
+      console.log(`${dryRun ? 'would fix' : 'fixed'} ${c.ruleId} ${c.file}:${c.line}:${c.column} ${c.note}`);
+    }
+    console.log(`UIPact fix: ${changes.length} safe fix(es)${dryRun ? ' (dry run)' : ''}, ${findings.length - changes.length} manual. Run check to verify.`);
+    return 0;
+  }
+  const { findings, files, base } = await scanProject(root, config);
+  if (!files) throw new Error(`No matching files in ${root} with ${source}. Check include and exclude patterns.`);
+  console.error(`Scanned ${files} files with ${source}`);
+  if (command === 'baseline') {
+    const dest = options.output ?? defaultBaseline;
+    await writeBaseline(findings, dest);
+    console.log(`Wrote ${findings.length} fingerprints to ${dest}`);
+    return 0;
+  }
+  if (command === 'baseline-diff') {
+    const diff = await diffBaseline(findings, baseline ?? defaultBaseline);
+    process.stdout.write(formatBaselineDiff(diff));
+    return summarize(diff.added, diff.remaining, config.maxWarnings).passed ? 0 : 1;
+  }
+  const { active, baselined } = await applyBaseline(findings, baseline);
+  const summary = { ...summarize(active, baselined, config.maxWarnings), files, config: source };
+  const output = render(options.format, active, baselined, summary, base);
+  if (options.output) await writeFile(options.output, output);
+  else process.stdout.write(output);
+  return summary.passed ? 0 : 1;
+}
+
+// Allow streams to drain even when a large JSON/SARIF report fails the gate.
+try {
+  process.exitCode = await main(process.argv.slice(2));
+} catch (error) {
+  console.error('UIPact: ' + error.message.replace(/[\r\n]+/g, ' '));
+  process.exitCode = 2;
+}

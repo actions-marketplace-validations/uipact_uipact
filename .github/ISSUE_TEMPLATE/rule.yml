@@ -1,11 +1,35 @@
-name: Rule proposal
-description: Propose a new design-gate rule
+name: Propose a design rule
+description: Explain a repeated review problem and the limits of static detection.
+title: "[Rule] "
+labels: [enhancement]
 body:
   - type: textarea
+    id: pain
+    attributes:
+      label: What recurring review problem would this solve?
+      description: Include relevant framework, preset and existing rules. Use a redacted example.
+    validations:
+      required: true
+  - type: textarea
     id: regression
-    attributes: { label: Regression example }
-    validations: { required: true }
+    attributes:
+      label: Minimal example that should be reported
+    validations:
+      required: true
+  - type: textarea
+    id: passing
+    attributes:
+      label: Corrected example that should pass
+    validations:
+      required: true
   - type: textarea
     id: falsepositives
-    attributes: { label: False-positive risks }
-    validations: { required: true }
+    attributes:
+      label: A similar valid example that the rule must leave alone
+      description: Which cases require a browser or human judgement?
+    validations:
+      required: true
+  - type: input
+    id: severity
+    attributes:
+      label: Suggested preset and severity with rationale

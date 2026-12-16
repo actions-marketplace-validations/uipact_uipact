@@ -1,13 +1,27 @@
 # Changelog
 
-## Unreleased
-- Advanced: `init --infer` contract inference from tokens/components, `fix` safe autofix with `--dry-run`, `baseline-diff` ratchet report, `--format pr-comment`, `renderedChecks` axe/visual companion config.
-- False-positive fixes: test/story/fixture files excluded by default, SVG brand fills and layout arbitrary values no longer flagged, legitimate copy (`unverified`) allowed, UP006 warns by default (error in finance preset).
-- React and Vue examples, adoption guide, skill install paths.
+## Unreleased · 0.2.0 development
 
-- Rules UP009–UP016: icon/brand colour, text hierarchy, fixture data in product code, duplicate rendered identities, surface-pattern mismatches, entity disambiguation, data-visualisation provenance, stacked focus indicators.
-- Fixed suppression parsing (UP rule IDs); SARIF information URI.
-- Docs: rendered-check companion guidance, taste/component skill pairing, skill pairing.
+### Migration
 
-## 0.1.0
-- Initial CLI, GitHub Action, eight rules, presets, baseline ratchet, SARIF/JSON/GitHub output.
+- A project config in the scan directory is now discovered automatically. Explicit `--config` still wins. Check the source and file count on stderr.
+- Zero matches, unknown rules, invalid options and missing or malformed requested baselines now exit 2. Check any scripts that assumed an empty scan passed.
+- v1 baseline files remain readable. A single saved fingerprint now excuses only one occurrence. Review newly exposed duplicates before rollout.
+- UP006 defaults to warn in recommended and strict, and error in finance. The warning budget remains zero by default. Reports and exit status use the same budget.
+- Tests, stories and fixtures are excluded by default. Review custom exclusions and check the actual count. New token, icon and arbitrary-value matching can change findings.
+- Development commands include `init --infer`, `fix --dry-run`, `baseline-diff` and `--format pr-comment`. No npm release is implied.
+
+### Changes
+
+- Detect hard-coded numeric chart series in JSX such as `<Chart data={[1, 2]} />` (UP015).
+- Preserve unrelated source bytes during targeted fixes. Respect suppressions, baselines and disabled rules. Refuse to overwrite existing configs.
+- Report scan scope, preserve long output and locate GitHub annotations relative to the workspace.
+- Add framework controls, all-rule fixture pairs, an offline packed CLI check and a composite Action integration test.
+- Add an onboarding example and guidance for rendered checks. The source scanner does not run a browser.
+
+## [0.1.0](https://github.com/uipact/uipact/releases/tag/v0.1.0) · 2026-12-14
+
+The first CLI and GitHub Action include 16 rules, three presets, baseline filtering and text, GitHub, JSON and SARIF output.
+
+**Correction, 2026-12-15.** The original notes listed eight rules. The [tagged source](https://github.com/uipact/uipact/blob/v0.1.0/src/index.js)
+contains UP001–UP016. The original tag is unchanged. Pass `--config` explicitly, use `init` only in a fresh directory, and review repeated identical findings manually.

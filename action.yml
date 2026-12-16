@@ -1,30 +1,44 @@
 name: UIPact
-description: Stop AI-generated UI regressions before merge
+description: Check UI source for local component copies, hard-coded colours and internal labels
 branding:
   icon: shield
   color: blue
 inputs:
   path:
-    description: Path to scan
+    description: Directory or file to scan, relative to the checkout
     default: .
   config:
-    description: UIPact config file
+    description: Config path relative to the checkout. Defaults to uipact.config.json in the scan directory.
     required: false
   baseline:
-    description: Baseline file for ratcheting existing findings
+    description: Reviewed baseline path relative to the checkout
     required: false
   format:
-    description: text, json, sarif, or github
+    description: Output format (github, text, json, sarif or pr-comment)
     default: github
+outputs:
+  exit-code:
+    description: CLI result (0 passed, 1 policy failed, 2 invalid input)
+    value: ${{ steps.gate.outputs.exit-code }}
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
-        node-version: 22
-    - shell: bash
+        node-version: '22'
+        package-manager-cache: false
+    - id: gate
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_FORMAT: ${{ inputs.format }}
       run: |
-        args=(check "${{ inputs.path }}" --format "${{ inputs.format }}")
-        if [ -n "${{ inputs.config }}" ]; then args+=(--config "${{ inputs.config }}"); fi
-        if [ -n "${{ inputs.baseline }}" ]; then args+=(--baseline "${{ inputs.baseline }}"); fi
-        node "${{ github.action_path }}/src/cli.js" "${args[@]}"
+        args=(check "--format=$INPUT_FORMAT")
+        if [[ -n "$INPUT_CONFIG" ]]; then args+=("--config=$INPUT_CONFIG"); fi
+        if [[ -n "$INPUT_BASELINE" ]]; then args+=("--baseline=$INPUT_BASELINE"); fi
+        result=0
+        node "$GITHUB_ACTION_PATH/src/cli.js" "${args[@]}" -- "$INPUT_PATH" || result=$?
+        printf 'exit-code=%s\n' "$result" >> "$GITHUB_OUTPUT"
+        exit "$result"

@@ -2,7 +2,7 @@
   "bin": {
     "uipact": "src/cli.js"
   },
-  "description": "CI design gate that stops AI-generated UI regressions before merge",
+  "description": "Check UI source for local component copies, hard-coded colours and internal labels in pull requests",
   "engines": {
     "node": ">=20"
   },
@@ -19,11 +19,11 @@
     "LICENSE",
     "CHANGELOG.md",
     "assets",
-    "docs/rules",
-    "docs/configuration.md",
-    "docs/comparison.md",
     "skills",
-    "docs/adoption.md"
+    "docs",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "CODE_OF_CONDUCT.md"
   ],
   "keywords": [
     "design-system",
@@ -42,14 +42,15 @@
     "provenance": true
   },
   "scripts": {
-    "check": "node src/cli.js check examples/nextjs --config examples/nextjs/uipact.config.json",
+    "check": "node src/cli.js check . --config uipact.config.json",
     "pack:check": "npm pack --dry-run",
     "test": "node --test",
-    "prepublishOnly": "npm test && npm run check",
-    "dogfood": "node src/cli.js check examples --config examples/nextjs/uipact.config.json"
+    "prepublishOnly": "npm run verify",
+    "dogfood": "node src/cli.js check examples/nextjs && node src/cli.js check examples/react && node src/cli.js check examples/vue",
+    "verify": "npm test && npm run check && npm run dogfood && npm run pack:check"
   },
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0-dev.0",
   "homepage": "https://github.com/uipact/uipact#readme",
   "repository": {
     "type": "git",

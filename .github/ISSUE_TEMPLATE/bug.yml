@@ -1,11 +1,60 @@
-name: Bug report
-description: False positive, false negative, or crash
+name: Report a detection or CLI problem
+description: Share a minimal example of a false positive, missed finding, CLI failure or unexpected edit.
+title: "[Bug] "
+labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Remove secrets and private source. Use a small synthetic example when possible.
+        For security concerns, follow SECURITY.md privately.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What happened?
+      options:
+        - False positive
+        - Missed finding
+        - CLI or Action failure
+        - Unexpected edit
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: UIPact tag or commit, Node version and OS
+      placeholder: "v0.1.0, Node 22, Ubuntu"
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Rule ID if known
+      placeholder: UP004
+  - type: textarea
+    id: invocation
+    attributes:
+      label: Command or Action step, working directory and relevant config
+      description: Include the scan path and whether a baseline was used. Redact private paths.
+    validations:
+      required: true
   - type: textarea
     id: fixture
-    attributes: { label: Minimal fixture, description: Smallest code sample that reproduces it }
-    validations: { required: true }
+    attributes:
+      label: Minimal file tree and code
+      description: Include filenames. For autofix, show the original and resulting file.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual diagnostic and exit code
+    validations:
+      required: true
   - type: textarea
     id: expected
-    attributes: { label: Expected behaviour }
-    validations: { required: true }
+    attributes:
+      label: Expected result and why
+    validations:
+      required: true
